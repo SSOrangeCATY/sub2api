@@ -63,12 +63,13 @@ type QQWelfareBinding struct {
 	Ready           bool   `json:"ready"`
 }
 type QQWelfareOrder struct {
-	ID           string    `json:"id"`
-	UserID       int64     `json:"user_id"`
-	Title        string    `json:"title"`
-	PointsCost   int       `json:"points_cost"`
-	BalanceValue float64   `json:"balance_value"`
-	CreatedAt    time.Time `json:"created_at"`
+	ID                  string    `json:"id"`
+	UserID              int64     `json:"user_id"`
+	Title               string    `json:"title"`
+	PointsCost          int       `json:"points_cost"`
+	BalanceValue        float64   `json:"balance_value"`
+	CreatedAt           time.Time `json:"created_at"`
+	WalletCreditPending bool      `json:"wallet_credit_pending,omitempty"`
 }
 type QQWelfareSnapshot struct {
 	PaidBalanceTotal float64            `json:"paid_balance_total"`
@@ -320,6 +321,9 @@ func (s *QQWelfareService) event(ctx context.Context, e QQWelfareEvent) (*QQWelf
 		order, err := s.repo.Fulfill(ctx, e, id, code)
 		if err != nil {
 			return nil, err
+		}
+		if order.WalletCreditPending {
+			return &QQWelfareResult{Message: fmt.Sprintf("兑换已受理：%s\n新站钱包正在入账；请勿重复兑换。\n消耗 %d 积分 / 订单 %s", order.Title, order.PointsCost, order.ID)}, nil
 		}
 		if s.auth != nil {
 			s.auth.InvalidateAuthCacheByUserID(ctx, order.UserID)

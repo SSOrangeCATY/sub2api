@@ -3,12 +3,14 @@ package middleware
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/googleapi"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/ip"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/transferadmission"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -117,6 +119,17 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 			MarkIngressRejected(c, IngressRejectUserInactive)
 			abortWithGoogleError(c, 401, "User account is not active")
 			return
+		}
+
+		{
+			ctx, release, err := transferadmission.Acquire(c.Request.Context(), apiKey.User.ID)
+			if err != nil {
+				c.Header("Retry-After", "5")
+				abortWithGoogleError(c, http.StatusServiceUnavailable, "Account temporarily unavailable during transfer")
+				return
+			}
+			defer release()
+			c.Request = c.Request.WithContext(ctx)
 		}
 
 		admission, err := apiKeyService.BeginUserRiskRequest(c.Request.Context(), apiKey.User.ID)

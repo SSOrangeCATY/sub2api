@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
+	"regexp"
 	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
@@ -12,6 +14,7 @@ import (
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/ip"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/transferadmission"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -167,6 +170,20 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 			return
 		}
 
+		// Task history and outputs use original key ownership and do not settle
+		// money. Submission, cancellation and deletion still hold an owner lease.
+		legacyArchive := os.Getenv("PTCRYS_RELAY_ADMISSION_MODE") == "legacy" && c.GetHeader("X-Ptcrys-Legacy-Archive") == "authorized-new-owner" && legacyImageArchiveRead(c.Request)
+		if !legacyArchive && (c.Request.Method != http.MethodGet || (c.Request.URL.Path != "/v1/usage" && c.Request.URL.Path != "/v1/sub2api/billing")) {
+			ctx, release, err := transferadmission.Acquire(c.Request.Context(), apiKey.User.ID)
+			if err != nil {
+				c.Header("Retry-After", "5")
+				AbortWithError(c, http.StatusServiceUnavailable, "ACCOUNT_TRANSFER_UNAVAILABLE", "Account temporarily unavailable during transfer")
+				return
+			}
+			defer release()
+			c.Request = c.Request.WithContext(ctx)
+		}
+
 		admission, err := apiKeyService.BeginUserRiskRequest(c.Request.Context(), apiKey.User.ID)
 		if err != nil {
 			MarkIngressRejected(c, IngressRejectUserInactive)
@@ -200,7 +217,7 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		// Async image task polling only reads data that already belongs to the
 		// authenticated key and must remain available after the completed
 		// generation consumes the key's remaining balance.
-		skipBilling := c.Request.URL.Path == "/v1/usage" || billingInfoRequest || isAsyncImageTaskRead(c.Request.Method, c.Request.URL.Path)
+		skipBilling := c.Request.URL.Path == "/v1/usage" || billingInfoRequest || isAsyncImageTaskRead(c.Request.Method, c.Request.URL.Path) || legacyArchive
 
 		// ── 4. SimpleMode → early return ─────────────────────────────
 
@@ -491,4 +508,16 @@ func abortIfAPIKeyLookupClientGone(c *gin.Context, err error) bool {
 	}
 	logger.FromContext(ctx).Warn("api key lookup failed", zap.Error(err))
 	return false
+}
+
+// The original handlers check both the legacy user and API-key IDs. No job
+// writes are admitted here other than the download observation metadata.
+var legacyImageArchivePath = regexp.MustCompile(`^/(?:v1/)?images/(?:tasks/[a-zA-Z0-9_-]{1,191}|batches(?:/[a-zA-Z0-9_-]{1,191}(?:/items(?:/[a-zA-Z0-9._-]{1,191}/content)?|/download)?)?)$`)
+
+func legacyImageArchiveRead(r *http.Request) bool {
+	if r.Method != http.MethodGet || r.URL.RawPath != "" || r.Header.Get("Upgrade") != "" {
+		return false
+	}
+	path := r.URL.Path
+	return path != "/v1/images/batches/models" && path != "/images/batches/models" && legacyImageArchivePath.MatchString(path)
 }
