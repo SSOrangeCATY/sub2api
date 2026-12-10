@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"os"
 	"strconv"
 	"time"
 
@@ -225,6 +226,11 @@ func (r *qqWelfareRepository) Fulfill(ctx context.Context, e service.QQWelfareEv
 	existing := &service.QQWelfareOrder{}
 	err = tx.QueryRowContext(ctx, `SELECT id,user_id,title,points_cost,balance_value,created_at FROM qq_welfare_orders WHERE request_key=$1 AND user_id=$2`, key, uid).Scan(&existing.ID, &existing.UserID, &existing.Title, &existing.PointsCost, &existing.BalanceValue, &existing.CreatedAt)
 	if err == nil {
+		if os.Getenv("PTCRYS_WELFARE_WALLET_BRIDGE") == "enabled" {
+			if err := tx.QueryRowContext(ctx, `SELECT ptcrys_welfare.is_pending($1::varchar,$2)`, existing.ID, uid).Scan(&existing.WalletCreditPending); err != nil {
+				return nil, err
+			}
+		}
 		return existing, nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
@@ -284,8 +290,13 @@ func (r *qqWelfareRepository) Fulfill(ctx context.Context, e service.QQWelfareEv
 	if err != nil {
 		return nil, err
 	}
-	if _, err = tx.ExecContext(ctx, `UPDATE users SET balance=balance+$1,updated_at=now() WHERE id=$2`, order.BalanceValue, uid); err != nil {
-		return nil, err
+	bridge := os.Getenv("PTCRYS_WELFARE_WALLET_BRIDGE")
+	if bridge == "" {
+		if _, err = tx.ExecContext(ctx, `UPDATE users SET balance=balance+$1,updated_at=now() WHERE id=$2`, order.BalanceValue, uid); err != nil {
+			return nil, err
+		}
+	} else if bridge != "enabled" {
+		return nil, infraerrors.ServiceUnavailable("WELFARE_WALLET_UNAVAILABLE", "钱包暂不可用，请稍后重试。")
 	}
 	if _, err = tx.ExecContext(ctx, `UPDATE qq_welfare_accounts SET points=points-$1 WHERE user_id=$2`, order.PointsCost, uid); err != nil {
 		return nil, err
@@ -301,6 +312,20 @@ func (r *qqWelfareRepository) Fulfill(ctx context.Context, e service.QQWelfareEv
 	}
 	if _, err = tx.ExecContext(ctx, `INSERT INTO qq_welfare_ledger(user_id,delta,reason,reference) VALUES($1,$2,'redeem',$3)`, uid, -order.PointsCost, "order:"+id); err != nil {
 		return nil, err
+	}
+	if bridge == "enabled" {
+		var result string
+		if err := tx.QueryRowContext(ctx, `SELECT ptcrys_welfare.register_order($1::varchar)`, order.ID).Scan(&result); err != nil {
+			var dbErr *pq.Error
+			if errors.As(err, &dbErr) && dbErr.Code == "PTW01" {
+				return nil, infraerrors.ServiceUnavailable("WELFARE_WALLET_UNAVAILABLE", "钱包暂不可用，积分或库存没有扣减。请稍后重试。")
+			}
+			return nil, err
+		}
+		if result != "credited" && result != "pending" {
+			return nil, errors.New("unexpected welfare wallet result")
+		}
+		order.WalletCreditPending = result == "pending"
 	}
 	return order, tx.Commit()
 }

@@ -13,6 +13,8 @@ import (
 )
 
 const keyBillingInfoSchemaVersion = 1
+const keyBillingGroupProofHeader = "X-Sub2API-Billing-Group-Identity"
+const keyBillingDirectGroupProof = "direct-key-v1"
 
 type keyBillingInfoResponse struct {
 	Object                  string    `json:"object"`
@@ -29,6 +31,9 @@ type keyBillingInfoResponse struct {
 	EffectiveRateMultiplier float64   `json:"effective_rate_multiplier"`
 	Timezone                *string   `json:"timezone,omitempty"`
 	ObservedAt              time.Time `json:"observed_at"`
+	GroupIdentity           string    `json:"group_identity,omitempty"`
+	GroupID                 int64     `json:"group_id,omitempty"`
+	GroupName               string    `json:"group_name,omitempty"`
 }
 
 // KeyBillingInfo returns the token billing multiplier effective for the authenticated API key.
@@ -50,6 +55,17 @@ func (h *GatewayHandler) KeyBillingInfo(c *gin.Context) {
 	if apiKey.Group == nil {
 		h.errorResponse(c, http.StatusInternalServerError, "api_error", "Billing information is unavailable")
 		return
+	}
+
+	wantsGroupProof := c.GetHeader(keyBillingGroupProofHeader) == keyBillingDirectGroupProof
+	if wantsGroupProof {
+		// Dynamic routing is not evidence of the Key's fixed assigned group.
+		// The middleware may already have resolved a monitored fallback.
+		if apiKey.Group.ID <= 0 || apiKey.Group.ID != *apiKey.GroupID || apiKey.Group.GroupType == service.GroupTypeFallback || apiKey.Group.MonitorFallbackRouted || strings.TrimSpace(apiKey.Group.Name) == "" || apiKey.User.UsesPurchasePricing() {
+			c.Header("Cache-Control", "no-store")
+			h.errorResponse(c, http.StatusConflict, "invalid_request_error", "A direct key billing group is required")
+			return
+		}
 	}
 
 	if apiKey.User.UsesPurchasePricing() {
@@ -76,7 +92,13 @@ func (h *GatewayHandler) KeyBillingInfo(c *gin.Context) {
 	}
 
 	c.Header("Cache-Control", "no-store")
-	c.JSON(http.StatusOK, buildKeyBillingInfo(apiKey, resolvedRate, timezone.Now()))
+	result := buildKeyBillingInfo(apiKey, resolvedRate, timezone.Now())
+	if wantsGroupProof {
+		result.GroupIdentity = keyBillingDirectGroupProof
+		result.GroupID = apiKey.Group.ID
+		result.GroupName = apiKey.Group.Name
+	}
+	c.JSON(http.StatusOK, result)
 }
 
 func (h *GatewayHandler) resolveKeyBillingRate(c *gin.Context, apiKey *service.APIKey) (float64, bool) {
