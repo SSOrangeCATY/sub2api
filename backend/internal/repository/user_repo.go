@@ -917,6 +917,23 @@ func (r *userRepository) filterUsersByAttributes(ctx context.Context, attrs map[
 
 func (r *userRepository) UpdateBalance(ctx context.Context, id int64, amount float64) error {
 	client := clientFromContext(ctx, r.client)
+	if principal := service.OnlinePaymentPrincipal(ctx); principal > 0 && amount > 0 {
+		result, err := client.ExecContext(ctx, `
+            UPDATE users SET balance=balance+$1, total_recharged=total_recharged+$1,
+                paid_balance=paid_balance+LEAST($1::numeric,$2::numeric), updated_at=now()
+            WHERE id=$3 AND deleted_at IS NULL`, amount, principal, id)
+		if err != nil {
+			return err
+		}
+		n, err := result.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return service.ErrUserNotFound
+		}
+		return nil
+	}
 	update := client.User.Update().Where(dbuser.IDEQ(id)).AddBalance(amount)
 	// Track cumulative recharge amount for percentage-based notifications
 	if amount > 0 {
@@ -958,21 +975,15 @@ func (r *userRepository) ApplyRedeemBalanceAdjustment(ctx context.Context, id in
 // 中间件会阻止余额 <= 0 的用户发起后续请求
 func (r *userRepository) DeductBalance(ctx context.Context, id int64, amount float64) error {
 	client := clientFromContext(ctx, r.client)
-	n, err := client.User.Update().
-		Where(dbuser.IDEQ(id), dbuser.BalanceGTE(amount)).
-		AddBalance(-amount).
-		Save(ctx)
+	result, err := client.ExecContext(ctx, `
+        UPDATE users SET balance=balance-$1,
+            paid_usage_total=paid_usage_total+wallet_paid_part(paid_balance,balance+frozen_balance,$1),
+            updated_at=now()
+        WHERE id=$2 AND deleted_at IS NULL`, amount, id)
 	if err != nil {
 		return err
 	}
-	if n > 0 {
-		return nil
-	}
-
-	n, err = client.User.Update().
-		Where(dbuser.IDEQ(id)).
-		AddBalance(-amount).
-		Save(ctx)
+	n, err := result.RowsAffected()
 	if err != nil {
 		return err
 	}
@@ -985,28 +996,37 @@ func (r *userRepository) DeductBalance(ctx context.Context, id int64, amount flo
 // DeductAvailableBalance atomically deducts min(amount, max(balance, 0)).
 // Unlike DeductBalance, this refund-specific operation never increases an
 // existing deficit or permits a concurrent deduction to cause an overdraft.
-func (r *userRepository) DeductAvailableBalance(ctx context.Context, id int64, amount float64) (deducted float64, err error) {
+func (r *userRepository) DeductAvailableBalance(ctx context.Context, id int64, amount float64) (float64, error) {
+	amount, _, err := r.DeductRefundBalance(ctx, id, amount)
+	return amount, err
+}
+
+// DeductRefundBalance keeps the paid portion so a failed refund can restore
+// the exact wallet composition without creating qualifying usage.
+func (r *userRepository) DeductRefundBalance(ctx context.Context, id int64, amount float64) (deducted, paid float64, err error) {
 	if amount < 0 {
-		return 0, fmt.Errorf("deduction amount must be nonnegative")
+		return 0, 0, fmt.Errorf("deduction amount must be nonnegative")
 	}
 	const updateSQL = `
 		WITH target AS (
-			SELECT id, balance
+			SELECT id, balance, paid_balance
 			FROM users
 			WHERE id = $2 AND deleted_at IS NULL
 			FOR UPDATE
 		), updated AS (
 			UPDATE users AS u
-			SET balance = target.balance - LEAST($1, GREATEST(target.balance, 0)), updated_at = NOW()
+			SET balance = target.balance - LEAST($1, GREATEST(target.balance, 0)),
+                paid_balance = GREATEST(0, u.paid_balance - LEAST($1, GREATEST(target.balance, 0))),
+                updated_at = NOW()
 			FROM target
 			WHERE u.id = target.id AND u.deleted_at IS NULL
-			RETURNING target.balance - u.balance AS deducted
+			RETURNING target.balance - u.balance AS deducted, target.paid_balance - u.paid_balance AS paid
 		)
-		SELECT deducted FROM updated
+		SELECT deducted, paid FROM updated
 	`
 	rows, err := clientFromContext(ctx, r.client).QueryContext(ctx, updateSQL, amount, id)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	defer func() {
 		if closeErr := rows.Close(); closeErr != nil && err == nil {
@@ -1015,14 +1035,14 @@ func (r *userRepository) DeductAvailableBalance(ctx context.Context, id int64, a
 	}()
 	if !rows.Next() {
 		if rowsErr := rows.Err(); rowsErr != nil {
-			return 0, rowsErr
+			return 0, 0, rowsErr
 		}
-		return 0, service.ErrUserNotFound
+		return 0, 0, service.ErrUserNotFound
 	}
-	if err := rows.Scan(&deducted); err != nil {
-		return 0, err
+	if err := rows.Scan(&deducted, &paid); err != nil {
+		return 0, 0, err
 	}
-	return deducted, rows.Err()
+	return deducted, paid, rows.Err()
 }
 
 // AdjustBalance 原子地把 delta 累加到余额上，结果为负时整条语句不生效。

@@ -496,6 +496,11 @@ func (s *RedeemService) redeem(ctx context.Context, userID int64, code string, r
 	// 执行兑换逻辑（兑换码已被锁定，此时可安全操作）
 	switch redeemCode.Type {
 	case RedeemTypeBalance:
+		// A paid receipt already has a wallet credit trigger. Never additionally
+		// classify the same receipt through the online order principal path.
+		if redeemCode.BalanceSource == BalanceSourcePaid && OnlinePaymentPrincipal(txCtx) > 0 {
+			return nil, infraerrors.BadRequest("DUPLICATE_CREDIT_SOURCE", "Payment order cannot reuse a paid balance code")
+		}
 		amount := redeemCode.Value
 		if amount < 0 {
 			if s.redeemUserRepo == nil {

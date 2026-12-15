@@ -67,10 +67,16 @@
         <section class="card p-5">
           <span class="referral-kicker">// INVITER</span>
           <p v-if="detail.inviter_id" role="status" class="mt-2 font-semibold">{{ t('affiliate.bound') }}</p>
+          <p v-else-if="bindingExpired" role="status" class="mt-2 text-sm">{{ t('affiliate.expired') }}</p>
           <form v-else class="referral-bind" @submit.prevent="bindInviter">
             <div>
               <label class="font-semibold" for="referral-code">{{ t('affiliate.referralCode') }}</label>
-              <p id="binding-notice" class="text-sm">{{ t('affiliate.permanence') }}</p>
+              <p id="binding-notice" class="text-sm">
+                {{ t('affiliate.permanence') }}
+                <time v-if="detail.binding_deadline" class="block" :datetime="detail.binding_deadline">
+                  {{ t('affiliate.deadline', { date: formatDateTime(detail.binding_deadline) }) }}
+                </time>
+              </p>
             </div>
             <input id="referral-code" v-model.trim="referralCode" class="input uppercase" required minlength="4"
               maxlength="32" pattern="[a-zA-Z0-9_\-]+" :placeholder="t('affiliate.enterCode')" aria-describedby="binding-notice" />
@@ -156,7 +162,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -166,7 +172,7 @@ import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { useClipboard } from '@/composables/useClipboard'
 import { formatCurrency, formatDateTime } from '@/utils/format'
-import { extractApiErrorMessage } from '@/utils/apiError'
+import { extractApiErrorCode, extractApiErrorMessage } from '@/utils/apiError'
 
 const { t } = useI18n()
 const appStore = useAppStore()
@@ -179,9 +185,23 @@ const detail = ref<UserAffiliateDetail | null>(null)
 
 const referralCode = ref('')
 const binding = ref(false)
+const bindingExpired = ref(false)
+let expiryTimer: ReturnType<typeof setTimeout> | undefined
+
+watch(detail, (profile) => {
+  clearTimeout(expiryTimer)
+  if (!profile?.binding_deadline || profile.inviter_id) return
+  const remaining = Date.parse(profile.binding_deadline) - (profile.server_time ? Date.parse(profile.server_time) : Date.now())
+  bindingExpired.value = !Number.isFinite(remaining) || remaining < 0
+  if (!bindingExpired.value) {
+    expiryTimer = setTimeout(() => { bindingExpired.value = true }, remaining + 1)
+  }
+})
+onUnmounted(() => clearTimeout(expiryTimer))
+
 
 async function bindInviter() {
-  if (binding.value || !detail.value || detail.value.inviter_id) return
+  if (binding.value || bindingExpired.value || !detail.value || detail.value.inviter_id) return
   const code = referralCode.value.trim().toUpperCase()
   if (code === detail.value.aff_code.toUpperCase()) {
     appStore.showError(t('affiliate.selfCode'))
@@ -193,8 +213,12 @@ async function bindInviter() {
     referralCode.value = ''
     appStore.showSuccess(t('affiliate.bound'))
     await loadAffiliateDetail(true)
-  } catch {
-    appStore.showError(t('affiliate.invalid'))
+  } catch (error) {
+    if (extractApiErrorCode(error) === 'AFFILIATE_BINDING_EXPIRED') {
+      bindingExpired.value = true
+    } else {
+      appStore.showError(t('affiliate.invalid'))
+    }
   } finally {
     binding.value = false
   }

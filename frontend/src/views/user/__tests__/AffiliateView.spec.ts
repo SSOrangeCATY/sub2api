@@ -63,6 +63,41 @@ describe('AffiliateView', () => {
     })
   })
 
+  it('uses server time for the 72-hour deadline and leaves sharing available', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const deadline = '2026-12-15T10:00:00Z'
+    getAffiliateDetail.mockResolvedValueOnce({
+      aff_code: 'SHARE', aff_count: 0, aff_quota: 0, aff_history_quota: 0, invitees: [],
+      server_time: '2026-12-15T09:59:59Z', binding_deadline: deadline,
+    })
+    const wrapper = mount(AffiliateView, { global: { stubs: { AppLayout: { template: '<main><slot /></main>' }, Icon: true } } })
+    try {
+      await flushPromises()
+      expect(wrapper.get('time').attributes('datetime')).toBe(deadline)
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(wrapper.find('#referral-code').exists()).toBe(true)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(wrapper.find('#referral-code').exists()).toBe(false)
+      expect(wrapper.text()).toContain('affiliate.expired')
+      expect(wrapper.text()).toContain('SHARE')
+    } finally {
+      wrapper.unmount()
+      vi.useRealTimers()
+    }
+  })
+
+  it('closes a stale form when the server rejects an expired invitation', async () => {
+    bindAffiliate.mockRejectedValueOnce({ reason: 'AFFILIATE_BINDING_EXPIRED' })
+    const wrapper = mount(AffiliateView, { global: { stubs: { AppLayout: { template: '<main><slot /></main>' }, Icon: true } } })
+    await flushPromises()
+    await wrapper.get('#referral-code').setValue('FRIEND')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('affiliate.expired')
+    expect(wrapper.find('#referral-code').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('blocks self-referrals and removes the form after a successful binding', async () => {
     const profile = { aff_code: 'MYCODE', aff_count: 0, aff_quota: 0, aff_history_quota: 0, invitees: [] }
     getAffiliateDetail.mockResolvedValueOnce(profile).mockResolvedValueOnce({ ...profile, inviter_id: 9 })

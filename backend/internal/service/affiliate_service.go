@@ -18,6 +18,7 @@ var (
 	ErrAffiliateProfileNotFound = infraerrors.NotFound("AFFILIATE_PROFILE_NOT_FOUND", "affiliate profile not found")
 	ErrAffiliateCodeInvalid     = infraerrors.BadRequest("AFFILIATE_CODE_INVALID", "invalid affiliate code")
 	ErrAffiliateCodeTaken       = infraerrors.Conflict("AFFILIATE_CODE_TAKEN", "affiliate code already in use")
+	ErrAffiliateBindingExpired  = infraerrors.Forbidden("AFFILIATE_BINDING_EXPIRED", "Referral codes can only be linked within 72 hours of registration")
 	ErrAffiliateAlreadyBound    = infraerrors.Conflict("AFFILIATE_ALREADY_BOUND", "affiliate inviter already bound")
 	ErrAffiliateQuotaEmpty      = infraerrors.BadRequest("AFFILIATE_QUOTA_EMPTY", "no affiliate quota available to transfer")
 
@@ -26,6 +27,8 @@ var (
 )
 
 const (
+	// Only the invitee's account registration time starts the binding window.
+	AffiliateBindingWindow = 72 * time.Hour
 	affiliateInviteesLimit = 100
 	// AffiliateCodeMinLength / AffiliateCodeMaxLength bound both system-generated
 	// 12-char codes and admin-customized codes (e.g. "VIP2026").
@@ -64,6 +67,7 @@ func isValidAffiliateCodeFormat(code string) bool {
 }
 
 type AffiliateSummary struct {
+	RegisteredAt         time.Time `json:"-"`
 	UserID               int64     `json:"user_id"`
 	AffCode              string    `json:"aff_code"`
 	AffCodeCustom        bool      `json:"aff_code_custom"`
@@ -75,6 +79,10 @@ type AffiliateSummary struct {
 	AffHistoryQuota      float64   `json:"aff_history_quota"`
 	CreatedAt            time.Time `json:"created_at"`
 	UpdatedAt            time.Time `json:"updated_at"`
+}
+
+func (a *AffiliateSummary) bindingDeadline() time.Time {
+	return a.RegisteredAt.Add(AffiliateBindingWindow)
 }
 
 type AffiliateInvitee struct {
@@ -89,17 +97,19 @@ type AffiliateInvitee struct {
 }
 
 type AffiliateDetail struct {
-	LoginDays        int     `json:"login_days"`
-	ActivityReward   float64 `json:"activity_reward"`
-	AdminPaidEnabled bool    `json:"admin_paid_enabled"`
-	FreezeHours      int     `json:"freeze_hours"`
-	UserID           int64   `json:"user_id"`
-	AffCode          string  `json:"aff_code"`
-	InviterID        *int64  `json:"inviter_id,omitempty"`
-	AffCount         int     `json:"aff_count"`
-	AffQuota         float64 `json:"aff_quota"`
-	AffFrozenQuota   float64 `json:"aff_frozen_quota"`
-	AffHistoryQuota  float64 `json:"aff_history_quota"`
+	BindingDeadline  time.Time `json:"binding_deadline"`
+	ServerTime       time.Time `json:"server_time"`
+	LoginDays        int       `json:"login_days"`
+	ActivityReward   float64   `json:"activity_reward"`
+	AdminPaidEnabled bool      `json:"admin_paid_enabled"`
+	FreezeHours      int       `json:"freeze_hours"`
+	UserID           int64     `json:"user_id"`
+	AffCode          string    `json:"aff_code"`
+	InviterID        *int64    `json:"inviter_id,omitempty"`
+	AffCount         int       `json:"aff_count"`
+	AffQuota         float64   `json:"aff_quota"`
+	AffFrozenQuota   float64   `json:"aff_frozen_quota"`
+	AffHistoryQuota  float64   `json:"aff_history_quota"`
 	// EffectiveRebateRatePercent 是当前用户作为邀请人时实际生效的返利比例：
 	// 优先用户自己的专属比例（aff_rebate_rate_percent），否则回退到全局比例。
 	// 用于在用户的 /affiliate 页面直观展示「分享后能拿到多少」。
@@ -298,7 +308,9 @@ func (s *AffiliateService) GetAffiliateDetail(ctx context.Context, userID int64)
 		freezeHours = s.settingService.GetAffiliateRebateFreezeHours(ctx)
 	}
 	return &AffiliateDetail{
-		LoginDays: days, ActivityReward: reward, AdminPaidEnabled: adminPaid, FreezeHours: freezeHours,
+		BindingDeadline: summary.bindingDeadline(),
+		ServerTime:      time.Now(),
+		LoginDays:       days, ActivityReward: reward, AdminPaidEnabled: adminPaid, FreezeHours: freezeHours,
 		UserID:                     summary.UserID,
 		AffCode:                    summary.AffCode,
 		InviterID:                  summary.InviterID,
@@ -350,6 +362,10 @@ func (s *AffiliateService) bindInviter(ctx context.Context, userID int64, rawCod
 			return ErrAffiliateAlreadyBound
 		}
 		return nil
+	}
+
+	if time.Now().After(selfSummary.bindingDeadline()) {
+		return ErrAffiliateBindingExpired
 	}
 
 	inviterSummary, err := s.repo.GetAffiliateByCode(ctx, code)
