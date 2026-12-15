@@ -772,6 +772,20 @@ func (_c *GroupCreate) SetNillableForceOpenaiFast(v *bool) *GroupCreate {
 	return _c
 }
 
+// SetForceOpenaiUltrafast sets the "force_openai_ultrafast" field.
+func (_c *GroupCreate) SetForceOpenaiUltrafast(v bool) *GroupCreate {
+	_c.mutation.SetForceOpenaiUltrafast(v)
+	return _c
+}
+
+// SetNillableForceOpenaiUltrafast sets the "force_openai_ultrafast" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableForceOpenaiUltrafast(v *bool) *GroupCreate {
+	if v != nil {
+		_c.SetForceOpenaiUltrafast(*v)
+	}
+	return _c
+}
+
 // SetFreeOpenaiFast sets the "free_openai_fast" field.
 func (_c *GroupCreate) SetFreeOpenaiFast(v bool) *GroupCreate {
 	_c.mutation.SetFreeOpenaiFast(v)
@@ -956,6 +970,34 @@ func (_c *GroupCreate) SetProfitSafetyBuffer(v float64) *GroupCreate {
 func (_c *GroupCreate) SetNillableProfitSafetyBuffer(v *float64) *GroupCreate {
 	if v != nil {
 		_c.SetProfitSafetyBuffer(*v)
+	}
+	return _c
+}
+
+// SetAccountRateMode sets the "account_rate_mode" field.
+func (_c *GroupCreate) SetAccountRateMode(v string) *GroupCreate {
+	_c.mutation.SetAccountRateMode(v)
+	return _c
+}
+
+// SetNillableAccountRateMode sets the "account_rate_mode" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableAccountRateMode(v *string) *GroupCreate {
+	if v != nil {
+		_c.SetAccountRateMode(*v)
+	}
+	return _c
+}
+
+// SetAccountRateMarkup sets the "account_rate_markup" field.
+func (_c *GroupCreate) SetAccountRateMarkup(v float64) *GroupCreate {
+	_c.mutation.SetAccountRateMarkup(v)
+	return _c
+}
+
+// SetNillableAccountRateMarkup sets the "account_rate_markup" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableAccountRateMarkup(v *float64) *GroupCreate {
+	if v != nil {
+		_c.SetAccountRateMarkup(*v)
 	}
 	return _c
 }
@@ -1225,6 +1267,10 @@ func (_c *GroupCreate) defaults() error {
 		v := group.DefaultForceOpenaiFast
 		_c.mutation.SetForceOpenaiFast(v)
 	}
+	if _, ok := _c.mutation.ForceOpenaiUltrafast(); !ok {
+		v := group.DefaultForceOpenaiUltrafast
+		_c.mutation.SetForceOpenaiUltrafast(v)
+	}
 	if _, ok := _c.mutation.FreeOpenaiFast(); !ok {
 		v := group.DefaultFreeOpenaiFast
 		_c.mutation.SetFreeOpenaiFast(v)
@@ -1280,6 +1326,14 @@ func (_c *GroupCreate) defaults() error {
 	if _, ok := _c.mutation.ProfitSafetyBuffer(); !ok {
 		v := group.DefaultProfitSafetyBuffer
 		_c.mutation.SetProfitSafetyBuffer(v)
+	}
+	if _, ok := _c.mutation.AccountRateMode(); !ok {
+		v := group.DefaultAccountRateMode
+		_c.mutation.SetAccountRateMode(v)
+	}
+	if _, ok := _c.mutation.AccountRateMarkup(); !ok {
+		v := group.DefaultAccountRateMarkup
+		_c.mutation.SetAccountRateMarkup(v)
 	}
 	return nil
 }
@@ -1448,6 +1502,9 @@ func (_c *GroupCreate) check() error {
 	if _, ok := _c.mutation.ForceOpenaiFast(); !ok {
 		return &ValidationError{Name: "force_openai_fast", err: errors.New(`ent: missing required field "Group.force_openai_fast"`)}
 	}
+	if _, ok := _c.mutation.ForceOpenaiUltrafast(); !ok {
+		return &ValidationError{Name: "force_openai_ultrafast", err: errors.New(`ent: missing required field "Group.force_openai_ultrafast"`)}
+	}
 	if _, ok := _c.mutation.FreeOpenaiFast(); !ok {
 		return &ValidationError{Name: "free_openai_fast", err: errors.New(`ent: missing required field "Group.free_openai_fast"`)}
 	}
@@ -1504,6 +1561,17 @@ func (_c *GroupCreate) check() error {
 	}
 	if _, ok := _c.mutation.ProfitSafetyBuffer(); !ok {
 		return &ValidationError{Name: "profit_safety_buffer", err: errors.New(`ent: missing required field "Group.profit_safety_buffer"`)}
+	}
+	if _, ok := _c.mutation.AccountRateMode(); !ok {
+		return &ValidationError{Name: "account_rate_mode", err: errors.New(`ent: missing required field "Group.account_rate_mode"`)}
+	}
+	if v, ok := _c.mutation.AccountRateMode(); ok {
+		if err := group.AccountRateModeValidator(v); err != nil {
+			return &ValidationError{Name: "account_rate_mode", err: fmt.Errorf(`ent: validator failed for field "Group.account_rate_mode": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.AccountRateMarkup(); !ok {
+		return &ValidationError{Name: "account_rate_markup", err: errors.New(`ent: missing required field "Group.account_rate_markup"`)}
 	}
 	return nil
 }
@@ -1760,6 +1828,10 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 		_spec.SetField(group.FieldForceOpenaiFast, field.TypeBool, value)
 		_node.ForceOpenaiFast = value
 	}
+	if value, ok := _c.mutation.ForceOpenaiUltrafast(); ok {
+		_spec.SetField(group.FieldForceOpenaiUltrafast, field.TypeBool, value)
+		_node.ForceOpenaiUltrafast = value
+	}
 	if value, ok := _c.mutation.FreeOpenaiFast(); ok {
 		_spec.SetField(group.FieldFreeOpenaiFast, field.TypeBool, value)
 		_node.FreeOpenaiFast = value
@@ -1815,6 +1887,14 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ProfitSafetyBuffer(); ok {
 		_spec.SetField(group.FieldProfitSafetyBuffer, field.TypeFloat64, value)
 		_node.ProfitSafetyBuffer = value
+	}
+	if value, ok := _c.mutation.AccountRateMode(); ok {
+		_spec.SetField(group.FieldAccountRateMode, field.TypeString, value)
+		_node.AccountRateMode = value
+	}
+	if value, ok := _c.mutation.AccountRateMarkup(); ok {
+		_spec.SetField(group.FieldAccountRateMarkup, field.TypeFloat64, value)
+		_node.AccountRateMarkup = value
 	}
 	if nodes := _c.mutation.APIKeysIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -2914,6 +2994,18 @@ func (u *GroupUpsert) UpdateForceOpenaiFast() *GroupUpsert {
 	return u
 }
 
+// SetForceOpenaiUltrafast sets the "force_openai_ultrafast" field.
+func (u *GroupUpsert) SetForceOpenaiUltrafast(v bool) *GroupUpsert {
+	u.Set(group.FieldForceOpenaiUltrafast, v)
+	return u
+}
+
+// UpdateForceOpenaiUltrafast sets the "force_openai_ultrafast" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateForceOpenaiUltrafast() *GroupUpsert {
+	u.SetExcluded(group.FieldForceOpenaiUltrafast)
+	return u
+}
+
 // SetFreeOpenaiFast sets the "free_openai_fast" field.
 func (u *GroupUpsert) SetFreeOpenaiFast(v bool) *GroupUpsert {
 	u.Set(group.FieldFreeOpenaiFast, v)
@@ -3097,6 +3189,36 @@ func (u *GroupUpsert) UpdateProfitSafetyBuffer() *GroupUpsert {
 // AddProfitSafetyBuffer adds v to the "profit_safety_buffer" field.
 func (u *GroupUpsert) AddProfitSafetyBuffer(v float64) *GroupUpsert {
 	u.Add(group.FieldProfitSafetyBuffer, v)
+	return u
+}
+
+// SetAccountRateMode sets the "account_rate_mode" field.
+func (u *GroupUpsert) SetAccountRateMode(v string) *GroupUpsert {
+	u.Set(group.FieldAccountRateMode, v)
+	return u
+}
+
+// UpdateAccountRateMode sets the "account_rate_mode" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateAccountRateMode() *GroupUpsert {
+	u.SetExcluded(group.FieldAccountRateMode)
+	return u
+}
+
+// SetAccountRateMarkup sets the "account_rate_markup" field.
+func (u *GroupUpsert) SetAccountRateMarkup(v float64) *GroupUpsert {
+	u.Set(group.FieldAccountRateMarkup, v)
+	return u
+}
+
+// UpdateAccountRateMarkup sets the "account_rate_markup" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateAccountRateMarkup() *GroupUpsert {
+	u.SetExcluded(group.FieldAccountRateMarkup)
+	return u
+}
+
+// AddAccountRateMarkup adds v to the "account_rate_markup" field.
+func (u *GroupUpsert) AddAccountRateMarkup(v float64) *GroupUpsert {
+	u.Add(group.FieldAccountRateMarkup, v)
 	return u
 }
 
@@ -4247,6 +4369,20 @@ func (u *GroupUpsertOne) UpdateForceOpenaiFast() *GroupUpsertOne {
 	})
 }
 
+// SetForceOpenaiUltrafast sets the "force_openai_ultrafast" field.
+func (u *GroupUpsertOne) SetForceOpenaiUltrafast(v bool) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetForceOpenaiUltrafast(v)
+	})
+}
+
+// UpdateForceOpenaiUltrafast sets the "force_openai_ultrafast" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateForceOpenaiUltrafast() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateForceOpenaiUltrafast()
+	})
+}
+
 // SetFreeOpenaiFast sets the "free_openai_fast" field.
 func (u *GroupUpsertOne) SetFreeOpenaiFast(v bool) *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
@@ -4461,6 +4597,41 @@ func (u *GroupUpsertOne) AddProfitSafetyBuffer(v float64) *GroupUpsertOne {
 func (u *GroupUpsertOne) UpdateProfitSafetyBuffer() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateProfitSafetyBuffer()
+	})
+}
+
+// SetAccountRateMode sets the "account_rate_mode" field.
+func (u *GroupUpsertOne) SetAccountRateMode(v string) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetAccountRateMode(v)
+	})
+}
+
+// UpdateAccountRateMode sets the "account_rate_mode" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateAccountRateMode() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateAccountRateMode()
+	})
+}
+
+// SetAccountRateMarkup sets the "account_rate_markup" field.
+func (u *GroupUpsertOne) SetAccountRateMarkup(v float64) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetAccountRateMarkup(v)
+	})
+}
+
+// AddAccountRateMarkup adds v to the "account_rate_markup" field.
+func (u *GroupUpsertOne) AddAccountRateMarkup(v float64) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.AddAccountRateMarkup(v)
+	})
+}
+
+// UpdateAccountRateMarkup sets the "account_rate_markup" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateAccountRateMarkup() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateAccountRateMarkup()
 	})
 }
 
@@ -5777,6 +5948,20 @@ func (u *GroupUpsertBulk) UpdateForceOpenaiFast() *GroupUpsertBulk {
 	})
 }
 
+// SetForceOpenaiUltrafast sets the "force_openai_ultrafast" field.
+func (u *GroupUpsertBulk) SetForceOpenaiUltrafast(v bool) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetForceOpenaiUltrafast(v)
+	})
+}
+
+// UpdateForceOpenaiUltrafast sets the "force_openai_ultrafast" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateForceOpenaiUltrafast() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateForceOpenaiUltrafast()
+	})
+}
+
 // SetFreeOpenaiFast sets the "free_openai_fast" field.
 func (u *GroupUpsertBulk) SetFreeOpenaiFast(v bool) *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
@@ -5991,6 +6176,41 @@ func (u *GroupUpsertBulk) AddProfitSafetyBuffer(v float64) *GroupUpsertBulk {
 func (u *GroupUpsertBulk) UpdateProfitSafetyBuffer() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateProfitSafetyBuffer()
+	})
+}
+
+// SetAccountRateMode sets the "account_rate_mode" field.
+func (u *GroupUpsertBulk) SetAccountRateMode(v string) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetAccountRateMode(v)
+	})
+}
+
+// UpdateAccountRateMode sets the "account_rate_mode" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateAccountRateMode() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateAccountRateMode()
+	})
+}
+
+// SetAccountRateMarkup sets the "account_rate_markup" field.
+func (u *GroupUpsertBulk) SetAccountRateMarkup(v float64) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetAccountRateMarkup(v)
+	})
+}
+
+// AddAccountRateMarkup adds v to the "account_rate_markup" field.
+func (u *GroupUpsertBulk) AddAccountRateMarkup(v float64) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.AddAccountRateMarkup(v)
+	})
+}
+
+// UpdateAccountRateMarkup sets the "account_rate_markup" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateAccountRateMarkup() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateAccountRateMarkup()
 	})
 }
 

@@ -13,6 +13,10 @@ import (
 
 var personalRateCacheGeneration atomic.Uint64
 
+// An absent override inherits the price of this request. Never cache the group
+// price itself, since account-following groups can change without a user edit.
+type inheritedGroupRate struct{}
+
 type userGroupRateResolver struct {
 	repo         UserGroupRateRepository
 	cache        *gocache.Cache
@@ -55,6 +59,10 @@ func (r *userGroupRateResolver) Resolve(ctx context.Context, userID, groupID int
 	}
 	if r.cache != nil {
 		if cached, ok := r.cache.Get(key); ok {
+			if _, inherited := cached.(inheritedGroupRate); inherited {
+				userGroupRateCacheHitTotal.Add(1)
+				return groupDefaultMultiplier
+			}
 			if multiplier, castOK := cached.(float64); castOK {
 				userGroupRateCacheHitTotal.Add(1)
 				return multiplier
@@ -69,6 +77,10 @@ func (r *userGroupRateResolver) Resolve(ctx context.Context, userID, groupID int
 	value, err, shared := r.sf.Do(key, func() (any, error) {
 		if r.cache != nil {
 			if cached, ok := r.cache.Get(key); ok {
+				if _, inherited := cached.(inheritedGroupRate); inherited {
+					userGroupRateCacheHitTotal.Add(1)
+					return cached, nil
+				}
 				if multiplier, castOK := cached.(float64); castOK {
 					userGroupRateCacheHitTotal.Add(1)
 					return multiplier, nil
@@ -82,7 +94,7 @@ func (r *userGroupRateResolver) Resolve(ctx context.Context, userID, groupID int
 			return nil, repoErr
 		}
 
-		multiplier := groupDefaultMultiplier
+		var multiplier any = inheritedGroupRate{}
 		if userRate != nil {
 			multiplier = *userRate
 		}
@@ -100,6 +112,9 @@ func (r *userGroupRateResolver) Resolve(ctx context.Context, userID, groupID int
 		return groupDefaultMultiplier
 	}
 
+	if _, inherited := value.(inheritedGroupRate); inherited {
+		return groupDefaultMultiplier
+	}
 	multiplier, ok := value.(float64)
 	if !ok {
 		userGroupRateCacheFallbackTotal.Add(1)

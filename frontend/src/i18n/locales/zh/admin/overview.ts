@@ -444,6 +444,7 @@ export default {
         orderAmount: '充值金额',
         payAmount: '支付金额',
         rebateAmount: '返利金额',
+        source: { activity: '活跃奖励', admin: '管理员付费加款', code: '付费兑换码', paid: '付费入账' },
         paymentType: '支付方式',
         orderStatus: '订单状态',
         transferAmount: '提取金额',
@@ -598,7 +599,7 @@ export default {
       today: '今日',
       total: '近30天',
       sortBy: '排序方式',
-      sortCurrentPageOnly: '仅对本页数据排序',
+      sortAllMatchingUsers: '对全部符合筛选条件的用户排序',
       noSubscription: '暂无订阅',
       publicGroupCount: '+{count} 公开',
       exclusiveLabel: '专属',
@@ -851,6 +852,16 @@ export default {
 
     // Groups Management
     groups: {
+      rateMode: '计价方式',
+      manualRate: '手动设置倍率',
+      fixedMarkup: '跟随账号 · 固定加值',
+      percentMarkup: '跟随账号 · 按百分比上调',
+      rateMarkup: '上调幅度',
+      mixedRates: '账号倍率不一致，统一后可自动跟随。',
+      emptyRates: '请先绑定倍率相同的账号。',
+      accountBase: '账号倍率',
+      following: '自动跟随',
+      followPaused: '跟随暂停，保留原倍率',
       monitorFallback: {
         followTarget: '跟随当前路由分组',
         entryRate: '兜底固定倍率',
@@ -1011,6 +1022,7 @@ export default {
         minimax: 'MiniMax',
         opencode_go: 'OpenCode',
         typesafe: 'TypeSafe / Jev',
+        ollama_cloud: 'Ollama Cloud',
         composite: 'Composite',
       },
       saving: '保存中...',
@@ -1207,7 +1219,9 @@ export default {
         searchEmpty: '未找到匹配账号',
         fallback: '选定账号全部不可用时回退调度器',
         fallbackHint: '关闭时返回 503 / 上游错误；开启时回退到现有调度器选账路径。',
-        selectAtLeastOne: '开启固定账号后至少选择一个账号'
+        selectAtLeastOne: '开启固定账号后至少选择一个账号',
+        keepHiddenAutoModes: '保留上游隐藏的 Codex 自动模式',
+        keepHiddenAutoModesHint: '保留 codex-auto-review 等上游已在模型选择器中隐藏的自动模式，不再移除。Codex 将使用专用审查模型完成自动审批；上游清单没有其他改动时可沿用上游 ETag。默认关闭。'
       },
       compositeRoutes: {
         action: '路由',
@@ -1224,6 +1238,7 @@ export default {
         matchType: '匹配方式',
         endpoint: '端点',
         targetPlatform: '目标平台',
+        candidatePlatforms: '候选平台',
         upstreamModel: '上游模型',
         upstreamModelHint: '留空表示透传原始请求模型：前缀匹配下每个命中模型各自原样转发（如 deepseek-v4-flash、deepseek-v4-pro 分别转发）；填写则所有命中请求都固定转发该模型。',
         notes: '备注',
@@ -1256,6 +1271,8 @@ export default {
         },
         sources: {
           route: '路由',
+          accountModel: '账号映射',
+          accountPool: '跨平台账号池',
           detector: '内置识别'
         }
       },
@@ -1303,6 +1320,8 @@ export default {
         title: 'OpenAI Fast 模式',
         force: '强制使用 Fast（priority）',
         hint: '开启后，此分组的 OpenAI 请求会强制写入 service_tier=priority；全局 Fast/Flex 策略仍可过滤或拦截。保存后新请求立即生效，已建立的 WebSocket 会话需重连。',
+        forceUltrafast: '强制使用 Ultra Fast（ultrafast）',
+        ultrafastHint: '对支持的模型强制使用 Ultra Fast（service_tier=ultrafast）。GPT-6.2 订阅档位按套餐补全：Pro 200 支持 Sol，Pro 500 支持 Sol 和 Astra；其他账号使用其目录明确提供的档位。不可用时，若同时开启强制 Fast 则使用 Fast，否则跟随客户端。6.2 Sol 和 Astra 在太平洋时间 2027 年 2 月 28 日及之前按标准价 3 倍计费，之后为 6 倍。GPT-6 Astra 和 GPT-6.1 Sol 为 6 倍。免费 Fast 不包含 Ultra Fast。',
         free: '免费 Fast',
         freeHint: '该分组的 Fast 请求仍使用 priority 档位，但客户实际费用按同一请求的 Standard 价格计算。'
       },

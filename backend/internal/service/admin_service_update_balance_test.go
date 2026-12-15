@@ -79,7 +79,7 @@ func (s *adminRechargeAffiliateAccruerStub) AccrueInviteRebate(_ context.Context
 }
 
 func adminRechargeSettingService(enabled bool) *SettingService {
-	values := map[string]string{}
+	values := map[string]string{SettingKeyAffiliateAdminRechargeEnabled: "false"}
 	if enabled {
 		values[SettingKeyAffiliateAdminRechargeEnabled] = "true"
 	}
@@ -198,12 +198,14 @@ func TestAdminService_UpdateUserBalance_AdminRechargeAffiliateRebate(t *testing.
 		wantCalls []adminRechargeAffiliateAccrual
 	}{
 		{
-			name:      "disabled by default",
+			name:      "admin switch off",
 			operation: "add",
 			amount:    5,
 		},
 		{
-			name:      "enabled add",
+			name: "enabled gift", enabled: true, operation: "add", amount: 5,
+		},
+		{name: "enabled add",
 			enabled:   true,
 			operation: "add",
 			amount:    0.1,
@@ -236,14 +238,18 @@ func TestAdminService_UpdateUserBalance_AdminRechargeAffiliateRebate(t *testing.
 				affiliateService: affiliate,
 			}
 
-			_, err := svc.UpdateUserBalance(context.Background(), 7, tt.amount, tt.operation, "")
+			source := BalanceSourceGift
+			if tt.name == "enabled add" || tt.name == "admin switch off" {
+				source = BalanceSourcePaid
+			}
+			_, err := svc.UpdateUserBalance(context.Background(), 7, tt.amount, tt.operation, "", source)
 			require.NoError(t, err)
 			require.Equal(t, tt.wantCalls, affiliate.calls)
 		})
 	}
 }
 
-func TestAdminService_UpdateUserBalance_AffiliateFailureDoesNotRollbackRecharge(t *testing.T) {
+func TestAdminService_UpdateUserBalance_GiftNeverCallsAffiliate(t *testing.T) {
 	baseRepo := &userRepoStub{user: &User{ID: 7, Balance: 10}}
 	repo := &balanceUserRepoStub{userRepoStub: baseRepo}
 	redeemRepo := &balanceRedeemRepoStub{redeemRepoStub: &redeemRepoStub{}}
@@ -258,6 +264,6 @@ func TestAdminService_UpdateUserBalance_AffiliateFailureDoesNotRollbackRecharge(
 	user, err := svc.UpdateUserBalance(context.Background(), 7, 5, "add", "")
 	require.NoError(t, err)
 	require.Equal(t, 15.0, user.Balance)
-	require.Equal(t, []adminRechargeAffiliateAccrual{{userID: 7, amount: 5}}, affiliate.calls)
+	require.Empty(t, affiliate.calls)
 	require.Len(t, redeemRepo.created, 1)
 }

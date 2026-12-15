@@ -245,6 +245,8 @@ func (s *GroupRepoSuite) TestUpdate() {
 
 	group.Name = "updated"
 	s.Require().Equal(service.GroupTypeBusiness, group.GroupType, "Create must return persisted defaults for subsequent updates")
+	s.Require().Equal("manual", group.AccountRateMode)
+	s.Require().Zero(group.AccountRateMarkup)
 	err := s.repo.Update(s.ctx, group)
 	s.Require().NoError(err, "Update")
 

@@ -52,6 +52,7 @@ export interface AffiliateInviteRecord {
  * was deleted.
  */
 export interface AffiliateRebateRecord {
+  reward_source?: 'activity' | 'admin' | 'code' | 'paid'
   order_id: number | null
   out_trade_no: string
   inviter_id: number

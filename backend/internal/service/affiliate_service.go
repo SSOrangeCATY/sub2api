@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	dbent "github.com/Wei-Shaw/sub2api/ent"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 )
@@ -77,6 +78,9 @@ type AffiliateSummary struct {
 }
 
 type AffiliateInvitee struct {
+	LoginDays   int        `json:"login_days"`
+	Spent       bool       `json:"spent"`
+	Rewarded    bool       `json:"rewarded"`
 	UserID      int64      `json:"user_id"`
 	Email       string     `json:"email"`
 	Username    string     `json:"username"`
@@ -85,13 +89,17 @@ type AffiliateInvitee struct {
 }
 
 type AffiliateDetail struct {
-	UserID          int64   `json:"user_id"`
-	AffCode         string  `json:"aff_code"`
-	InviterID       *int64  `json:"inviter_id,omitempty"`
-	AffCount        int     `json:"aff_count"`
-	AffQuota        float64 `json:"aff_quota"`
-	AffFrozenQuota  float64 `json:"aff_frozen_quota"`
-	AffHistoryQuota float64 `json:"aff_history_quota"`
+	LoginDays        int     `json:"login_days"`
+	ActivityReward   float64 `json:"activity_reward"`
+	AdminPaidEnabled bool    `json:"admin_paid_enabled"`
+	FreezeHours      int     `json:"freeze_hours"`
+	UserID           int64   `json:"user_id"`
+	AffCode          string  `json:"aff_code"`
+	InviterID        *int64  `json:"inviter_id,omitempty"`
+	AffCount         int     `json:"aff_count"`
+	AffQuota         float64 `json:"aff_quota"`
+	AffFrozenQuota   float64 `json:"aff_frozen_quota"`
+	AffHistoryQuota  float64 `json:"aff_history_quota"`
 	// EffectiveRebateRatePercent 是当前用户作为邀请人时实际生效的返利比例：
 	// 优先用户自己的专属比例（aff_rebate_rate_percent），否则回退到全局比例。
 	// 用于在用户的 /affiliate 页面直观展示「分享后能拿到多少」。
@@ -166,6 +174,7 @@ type AffiliateInviteRecord struct {
 // 的流水没有订单信息，OrderID/OrderAmount/PayAmount 为 nil；被邀请人账号被删除时
 // InviteeID 为 nil。
 type AffiliateRebateRecord struct {
+	RewardSource    string    `json:"reward_source,omitempty"`
 	OrderID         *int64    `json:"order_id"`
 	OutTradeNo      string    `json:"out_trade_no"`
 	InviterID       int64     `json:"inviter_id"`
@@ -277,7 +286,19 @@ func (s *AffiliateService) GetAffiliateDetail(ctx context.Context, userID int64)
 	if err != nil {
 		return nil, err
 	}
+	days, reward := 7, 0.0
+	adminPaid, freezeHours := false, 0
+	if s.settingService != nil && s.settingService.settingRepo != nil {
+		values, err := s.settingService.settingRepo.GetMultiple(ctx, []string{SettingKeyAffiliateLoginDays, SettingKeyAffiliateActivityReward})
+		if err != nil {
+			return nil, err
+		}
+		days, reward = affiliateActivitySettings(values)
+		adminPaid = s.settingService.IsAffiliateAdminRechargeEnabled(ctx)
+		freezeHours = s.settingService.GetAffiliateRebateFreezeHours(ctx)
+	}
 	return &AffiliateDetail{
+		LoginDays: days, ActivityReward: reward, AdminPaidEnabled: adminPaid, FreezeHours: freezeHours,
 		UserID:                     summary.UserID,
 		AffCode:                    summary.AffCode,
 		InviterID:                  summary.InviterID,
@@ -291,8 +312,19 @@ func (s *AffiliateService) GetAffiliateDetail(ctx context.Context, userID int64)
 }
 
 func (s *AffiliateService) BindInviterByCode(ctx context.Context, userID int64, rawCode string) error {
+	return s.bindInviter(ctx, userID, rawCode, false)
+}
+
+func (s *AffiliateService) LinkInviter(ctx context.Context, userID int64, rawCode string) error {
+	return s.bindInviter(ctx, userID, rawCode, true)
+}
+
+func (s *AffiliateService) bindInviter(ctx context.Context, userID int64, rawCode string, explicit bool) error {
 	code := strings.ToUpper(strings.TrimSpace(rawCode))
 	if code == "" {
+		if explicit {
+			return ErrAffiliateCodeInvalid
+		}
 		return nil
 	}
 	if s == nil || s.repo == nil {
@@ -300,6 +332,9 @@ func (s *AffiliateService) BindInviterByCode(ctx context.Context, userID int64, 
 	}
 	// 总开关关闭时，注册阶段静默忽略 aff 参数（不报错，避免阻断注册流程）
 	if !s.IsEnabled(ctx) {
+		if explicit {
+			return infraerrors.Forbidden("AFFILIATE_DISABLED", "Referral program disabled")
+		}
 		return nil
 	}
 	if !isValidAffiliateCodeFormat(code) {
@@ -311,6 +346,9 @@ func (s *AffiliateService) BindInviterByCode(ctx context.Context, userID int64, 
 		return err
 	}
 	if selfSummary.InviterID != nil {
+		if explicit {
+			return ErrAffiliateAlreadyBound
+		}
 		return nil
 	}
 
@@ -333,6 +371,14 @@ func (s *AffiliateService) BindInviterByCode(ctx context.Context, userID int64, 
 		return ErrAffiliateAlreadyBound
 	}
 	return nil
+}
+
+// A paid receipt is set only by trusted recharge paths inside the credit transaction.
+type affiliateReceiptKey struct{}
+
+func AffiliateReceiptID(ctx context.Context) int64 {
+	id, _ := ctx.Value(affiliateReceiptKey{}).(int64)
+	return id
 }
 
 func (s *AffiliateService) AccrueInviteRebate(ctx context.Context, inviteeUserID int64, baseRechargeAmount float64) (float64, error) {
@@ -406,6 +452,20 @@ func (s *AffiliateService) AccrueInviteRebateForOrder(ctx context.Context, invit
 	}
 	if !applied {
 		return 0, nil
+	}
+	if AffiliateReceiptID(ctx) > 0 && freezeHours == 0 {
+		if tx := dbent.TxFromContext(ctx); tx != nil {
+			owner := *inviteeSummary.InviterID
+			tx.OnCommit(func(next dbent.Committer) dbent.Committer {
+				return dbent.CommitFunc(func(ctx context.Context, tx *dbent.Tx) error {
+					if err := next.Commit(ctx, tx); err != nil {
+						return err
+					}
+					s.invalidateAffiliateCaches(ctx, owner)
+					return nil
+				})
+			})
+		}
 	}
 	return rebate, nil
 }

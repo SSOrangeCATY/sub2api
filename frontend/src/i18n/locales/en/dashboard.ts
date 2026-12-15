@@ -286,6 +286,11 @@ export default {
     ccsClientSelect: {
       title: 'Select Client',
       description: 'Please select the client type to import to CC-Switch:',
+      transportTitle: 'Select Codex Transport',
+      codexHttp: 'Codex CLI (HTTP)',
+      codexHttpDesc: 'Use HTTP streaming',
+      codexWebSocket: 'Codex CLI (WebSocket)',
+      codexWebSocketDesc: 'Requires WebSocket support on the gateway and any reverse proxy',
       claudeCode: 'Claude Code',
       claudeCodeDesc: 'Import as Claude Code configuration',
       geminiCli: 'Gemini CLI',
@@ -377,6 +382,7 @@ export default {
     model: 'Model',
     requestedModel: 'Requested',
     upstreamModel: 'Upstream',
+    responseModel: 'Actual response model',
 	  sentUpstreamModel: 'Sent upstream',
 	  upstreamResponseModel: 'Upstream response',
 	  upstreamModelMismatch: 'Response model mismatch',
@@ -455,6 +461,7 @@ export default {
     original: 'Original',
     billed: 'Billed',
     noRecords: 'No usage records found. Try adjusting your filters.',
+    statsUnavailable: 'Usage statistics unavailable',
     failedToLoad: 'Failed to load usage logs',
     noDataToExport: 'No data to export',
     exportSuccess: 'Usage data exported successfully',
@@ -519,7 +526,8 @@ export default {
       zhipu: 'Zhipu GLM',
       deepseek: 'DeepSeek',
       minimax: 'MiniMax',
-      opencode_go: 'OpenCode'
+      opencode_go: 'OpenCode',
+      ollama_cloud: 'Ollama Cloud'
     },
     // Check modes (how a monitor performs its checks)
     checkMode: {
@@ -755,6 +763,7 @@ export default {
     },
     table: {
       model: 'Model',
+      copyModelId: 'Copy model ID {model}',
       input: 'Input',
       output: 'Output',
       cache: 'Cache',
@@ -790,8 +799,26 @@ export default {
   },
 
   affiliate: {
+    referralCode: 'Referral code',
+    enterCode: 'Enter a referral code',
+    bind: 'Link inviter',
+    bound: 'Inviter linked',
+    binding: 'Linking…',
+    permanence: 'You can link an inviter only once. This cannot be changed.',
+    selfCode: 'You cannot use your own code.',
+    invalid: 'Invalid code or referral relationship.',
+    paid: 'Earn {rate}% on paid balance codes. Gifts are excluded.',
+    paidAdmin: 'Earn {rate}% on paid balance codes and paid admin credits. Gifts are excluded.',
+    auto: 'Paid rebates go directly to your balance.',
+    frozen: 'Paid rebates can be transferred after {hours} hours.',
+    activity: 'Earn {amount} once when a friend spends and logs in on {days} different days.',
+    progress: 'Progress',
+    spent: 'Spent',
+    waiting: 'No spend yet',
+    rewarded: 'Rewarded',
+    loginProgress: 'Logins {count} / {days} days',
     title: 'Affiliate Rebates',
-    description: 'Invite new users and convert your rebate quota into account balance',
+    description: 'Share your code or link to invite friends.',
     yourCode: 'Your Affiliate Code',
     inviteLink: 'Invite Link',
     copyCode: 'Copy Code',
@@ -824,7 +851,7 @@ export default {
         email: 'Email',
         username: 'Username',
         rebate: 'Rebate',
-        joinedAt: 'Joined At'
+        joinedAt: 'Linked at'
       }
     },
     tips: {

@@ -194,6 +194,28 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 	response.Success(c, profileResp)
 }
 
+// BindAffiliate lets an existing user supply a referral once without changing registration access.
+func (h *UserHandler) BindAffiliate(c *gin.Context) {
+	subject, ok := middleware2.GetAuthSubjectFromContext(c)
+	if !ok {
+		response.Unauthorized(c, "User not authenticated")
+		return
+	}
+	var req struct {
+		Code string `json:"code" binding:"required,max=32"`
+	}
+	if c.ShouldBindJSON(&req) != nil || strings.TrimSpace(req.Code) == "" {
+		response.ErrorFrom(c, service.ErrAffiliateCodeInvalid)
+		return
+	}
+	ctx := c.Request.Context()
+	if err := h.affiliateService.LinkInviter(ctx, subject.UserID, req.Code); err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, gin.H{"bound": true})
+}
+
 // GetAffiliate returns the current user's affiliate details.
 // GET /api/v1/user/aff
 func (h *UserHandler) GetAffiliate(c *gin.Context) {

@@ -1076,6 +1076,20 @@ func (_u *GroupUpdate) SetNillableForceOpenaiFast(v *bool) *GroupUpdate {
 	return _u
 }
 
+// SetForceOpenaiUltrafast sets the "force_openai_ultrafast" field.
+func (_u *GroupUpdate) SetForceOpenaiUltrafast(v bool) *GroupUpdate {
+	_u.mutation.SetForceOpenaiUltrafast(v)
+	return _u
+}
+
+// SetNillableForceOpenaiUltrafast sets the "force_openai_ultrafast" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableForceOpenaiUltrafast(v *bool) *GroupUpdate {
+	if v != nil {
+		_u.SetForceOpenaiUltrafast(*v)
+	}
+	return _u
+}
+
 // SetFreeOpenaiFast sets the "free_openai_fast" field.
 func (_u *GroupUpdate) SetFreeOpenaiFast(v bool) *GroupUpdate {
 	_u.mutation.SetFreeOpenaiFast(v)
@@ -1288,6 +1302,41 @@ func (_u *GroupUpdate) SetNillableProfitSafetyBuffer(v *float64) *GroupUpdate {
 // AddProfitSafetyBuffer adds value to the "profit_safety_buffer" field.
 func (_u *GroupUpdate) AddProfitSafetyBuffer(v float64) *GroupUpdate {
 	_u.mutation.AddProfitSafetyBuffer(v)
+	return _u
+}
+
+// SetAccountRateMode sets the "account_rate_mode" field.
+func (_u *GroupUpdate) SetAccountRateMode(v string) *GroupUpdate {
+	_u.mutation.SetAccountRateMode(v)
+	return _u
+}
+
+// SetNillableAccountRateMode sets the "account_rate_mode" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableAccountRateMode(v *string) *GroupUpdate {
+	if v != nil {
+		_u.SetAccountRateMode(*v)
+	}
+	return _u
+}
+
+// SetAccountRateMarkup sets the "account_rate_markup" field.
+func (_u *GroupUpdate) SetAccountRateMarkup(v float64) *GroupUpdate {
+	_u.mutation.ResetAccountRateMarkup()
+	_u.mutation.SetAccountRateMarkup(v)
+	return _u
+}
+
+// SetNillableAccountRateMarkup sets the "account_rate_markup" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableAccountRateMarkup(v *float64) *GroupUpdate {
+	if v != nil {
+		_u.SetAccountRateMarkup(*v)
+	}
+	return _u
+}
+
+// AddAccountRateMarkup adds value to the "account_rate_markup" field.
+func (_u *GroupUpdate) AddAccountRateMarkup(v float64) *GroupUpdate {
+	_u.mutation.AddAccountRateMarkup(v)
 	return _u
 }
 
@@ -1624,6 +1673,11 @@ func (_u *GroupUpdate) check() error {
 	if v, ok := _u.mutation.MaxReasoningEffortOverLimit(); ok {
 		if err := group.MaxReasoningEffortOverLimitValidator(v); err != nil {
 			return &ValidationError{Name: "max_reasoning_effort_over_limit", err: fmt.Errorf(`ent: validator failed for field "Group.max_reasoning_effort_over_limit": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.AccountRateMode(); ok {
+		if err := group.AccountRateModeValidator(v); err != nil {
+			return &ValidationError{Name: "account_rate_mode", err: fmt.Errorf(`ent: validator failed for field "Group.account_rate_mode": %w`, err)}
 		}
 	}
 	return nil
@@ -1965,6 +2019,9 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.ForceOpenaiFast(); ok {
 		_spec.SetField(group.FieldForceOpenaiFast, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.ForceOpenaiUltrafast(); ok {
+		_spec.SetField(group.FieldForceOpenaiUltrafast, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.FreeOpenaiFast(); ok {
 		_spec.SetField(group.FieldFreeOpenaiFast, field.TypeBool, value)
 	}
@@ -2020,6 +2077,15 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedProfitSafetyBuffer(); ok {
 		_spec.AddField(group.FieldProfitSafetyBuffer, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AccountRateMode(); ok {
+		_spec.SetField(group.FieldAccountRateMode, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.AccountRateMarkup(); ok {
+		_spec.SetField(group.FieldAccountRateMarkup, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedAccountRateMarkup(); ok {
+		_spec.AddField(group.FieldAccountRateMarkup, field.TypeFloat64, value)
 	}
 	if _u.mutation.APIKeysCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -3374,6 +3440,20 @@ func (_u *GroupUpdateOne) SetNillableForceOpenaiFast(v *bool) *GroupUpdateOne {
 	return _u
 }
 
+// SetForceOpenaiUltrafast sets the "force_openai_ultrafast" field.
+func (_u *GroupUpdateOne) SetForceOpenaiUltrafast(v bool) *GroupUpdateOne {
+	_u.mutation.SetForceOpenaiUltrafast(v)
+	return _u
+}
+
+// SetNillableForceOpenaiUltrafast sets the "force_openai_ultrafast" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableForceOpenaiUltrafast(v *bool) *GroupUpdateOne {
+	if v != nil {
+		_u.SetForceOpenaiUltrafast(*v)
+	}
+	return _u
+}
+
 // SetFreeOpenaiFast sets the "free_openai_fast" field.
 func (_u *GroupUpdateOne) SetFreeOpenaiFast(v bool) *GroupUpdateOne {
 	_u.mutation.SetFreeOpenaiFast(v)
@@ -3586,6 +3666,41 @@ func (_u *GroupUpdateOne) SetNillableProfitSafetyBuffer(v *float64) *GroupUpdate
 // AddProfitSafetyBuffer adds value to the "profit_safety_buffer" field.
 func (_u *GroupUpdateOne) AddProfitSafetyBuffer(v float64) *GroupUpdateOne {
 	_u.mutation.AddProfitSafetyBuffer(v)
+	return _u
+}
+
+// SetAccountRateMode sets the "account_rate_mode" field.
+func (_u *GroupUpdateOne) SetAccountRateMode(v string) *GroupUpdateOne {
+	_u.mutation.SetAccountRateMode(v)
+	return _u
+}
+
+// SetNillableAccountRateMode sets the "account_rate_mode" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableAccountRateMode(v *string) *GroupUpdateOne {
+	if v != nil {
+		_u.SetAccountRateMode(*v)
+	}
+	return _u
+}
+
+// SetAccountRateMarkup sets the "account_rate_markup" field.
+func (_u *GroupUpdateOne) SetAccountRateMarkup(v float64) *GroupUpdateOne {
+	_u.mutation.ResetAccountRateMarkup()
+	_u.mutation.SetAccountRateMarkup(v)
+	return _u
+}
+
+// SetNillableAccountRateMarkup sets the "account_rate_markup" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableAccountRateMarkup(v *float64) *GroupUpdateOne {
+	if v != nil {
+		_u.SetAccountRateMarkup(*v)
+	}
+	return _u
+}
+
+// AddAccountRateMarkup adds value to the "account_rate_markup" field.
+func (_u *GroupUpdateOne) AddAccountRateMarkup(v float64) *GroupUpdateOne {
+	_u.mutation.AddAccountRateMarkup(v)
 	return _u
 }
 
@@ -3935,6 +4050,11 @@ func (_u *GroupUpdateOne) check() error {
 	if v, ok := _u.mutation.MaxReasoningEffortOverLimit(); ok {
 		if err := group.MaxReasoningEffortOverLimitValidator(v); err != nil {
 			return &ValidationError{Name: "max_reasoning_effort_over_limit", err: fmt.Errorf(`ent: validator failed for field "Group.max_reasoning_effort_over_limit": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.AccountRateMode(); ok {
+		if err := group.AccountRateModeValidator(v); err != nil {
+			return &ValidationError{Name: "account_rate_mode", err: fmt.Errorf(`ent: validator failed for field "Group.account_rate_mode": %w`, err)}
 		}
 	}
 	return nil
@@ -4293,6 +4413,9 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	if value, ok := _u.mutation.ForceOpenaiFast(); ok {
 		_spec.SetField(group.FieldForceOpenaiFast, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.ForceOpenaiUltrafast(); ok {
+		_spec.SetField(group.FieldForceOpenaiUltrafast, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.FreeOpenaiFast(); ok {
 		_spec.SetField(group.FieldFreeOpenaiFast, field.TypeBool, value)
 	}
@@ -4348,6 +4471,15 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	}
 	if value, ok := _u.mutation.AddedProfitSafetyBuffer(); ok {
 		_spec.AddField(group.FieldProfitSafetyBuffer, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AccountRateMode(); ok {
+		_spec.SetField(group.FieldAccountRateMode, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.AccountRateMarkup(); ok {
+		_spec.SetField(group.FieldAccountRateMarkup, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedAccountRateMarkup(); ok {
+		_spec.AddField(group.FieldAccountRateMarkup, field.TypeFloat64, value)
 	}
 	if _u.mutation.APIKeysCleared() {
 		edge := &sqlgraph.EdgeSpec{
