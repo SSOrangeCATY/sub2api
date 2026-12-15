@@ -799,8 +799,26 @@ export default {
   },
 
   affiliate: {
+    referralCode: 'Referral code',
+    enterCode: 'Enter a referral code',
+    bind: 'Link inviter',
+    bound: 'Inviter linked',
+    binding: 'Linking…',
+    permanence: 'You can link an inviter only once. This cannot be changed.',
+    selfCode: 'You cannot use your own code.',
+    invalid: 'Invalid code or referral relationship.',
+    paid: 'Earn {rate}% on paid balance codes. Gifts are excluded.',
+    paidAdmin: 'Earn {rate}% on paid balance codes and paid admin credits. Gifts are excluded.',
+    auto: 'Paid rebates go directly to your balance.',
+    frozen: 'Paid rebates can be transferred after {hours} hours.',
+    activity: 'Earn {amount} once when a friend spends and logs in on {days} different days.',
+    progress: 'Progress',
+    spent: 'Spent',
+    waiting: 'No spend yet',
+    rewarded: 'Rewarded',
+    loginProgress: 'Logins {count} / {days} days',
     title: 'Affiliate Rebates',
-    description: 'Invite new users and convert your rebate quota into account balance',
+    description: 'Share your code or link to invite friends.',
     yourCode: 'Your Affiliate Code',
     inviteLink: 'Invite Link',
     copyCode: 'Copy Code',
@@ -833,7 +851,7 @@ export default {
         email: 'Email',
         username: 'Username',
         rebate: 'Rebate',
-        joinedAt: 'Joined At'
+        joinedAt: 'Linked at'
       }
     },
     tips: {

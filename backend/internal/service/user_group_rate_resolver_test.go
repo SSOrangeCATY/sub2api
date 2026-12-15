@@ -102,3 +102,16 @@ func TestGatewayServiceGetUserGroupRateMultiplier_FallbacksAndUsesExistingResolv
 	require.Equal(t, rate, got)
 	require.Equal(t, 1, repo.calls)
 }
+
+func TestUserGroupRateResolverFollowsChangedDefaultWithoutReloadingOverride(t *testing.T) {
+	repo := &userGroupRateResolverRepoStub{}
+	r := newUserGroupRateResolver(repo, nil, time.Minute, nil, "service.test")
+	require.Equal(t, 1.2, r.Resolve(t.Context(), 7, 3, 1.2))
+	require.Equal(t, 2.5, r.Resolve(t.Context(), 7, 3, 2.5))
+	require.Equal(t, 1, repo.calls)
+	personal := 0.8
+	repo.rate = &personal
+	require.Equal(t, 0.8, r.Resolve(t.Context(), 8, 3, 1.2))
+	require.Equal(t, 0.8, r.Resolve(t.Context(), 8, 3, 2.5))
+	require.Equal(t, 2, repo.calls)
+}

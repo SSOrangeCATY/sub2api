@@ -378,6 +378,11 @@ func (s *SettingService) buildSystemSettingsUpdates(ctx context.Context, setting
 	if settings.AffiliateRebateDurationDays > AffiliateRebateDurationDaysMax {
 		settings.AffiliateRebateDurationDays = AffiliateRebateDurationDaysMax
 	}
+	if settings.AffiliateLoginDays < 1 || settings.AffiliateLoginDays > 3650 {
+		settings.AffiliateLoginDays = 7
+	}
+	updates[SettingKeyAffiliateLoginDays] = strconv.Itoa(settings.AffiliateLoginDays)
+	updates[SettingKeyAffiliateActivityReward] = strconv.FormatFloat(settings.AffiliateActivityReward, 'f', 8, 64)
 	updates[SettingKeyAffiliateRebateDurationDays] = strconv.Itoa(settings.AffiliateRebateDurationDays)
 	if settings.AffiliateRebatePerInviteeCap < 0 {
 		settings.AffiliateRebatePerInviteeCap = AffiliateRebatePerInviteeCapDefault

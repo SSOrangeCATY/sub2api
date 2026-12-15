@@ -291,7 +291,10 @@ func (s *APIKeyService) loadAuthCacheEntry(ctx context.Context, key, cacheKey st
 		return nil, fmt.Errorf("get api key: %w", ErrAPIKeyNotFound)
 	}
 	entry := &APIKeyAuthCacheEntry{Snapshot: snapshot}
-	s.setAuthCacheEntry(ctx, cacheKey, entry, s.authCfg.l2TTL)
+	// Account edits and membership changes can reprice these groups outside the group editor.
+	if apiKey.Group == nil || apiKey.Group.AccountRateMode == "" || apiKey.Group.AccountRateMode == "manual" {
+		s.setAuthCacheEntry(ctx, cacheKey, entry, s.authCfg.l2TTL)
+	}
 	return entry, nil
 }
 

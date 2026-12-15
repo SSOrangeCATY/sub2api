@@ -148,6 +148,9 @@ func GroupFromServiceAdmin(g *service.Group) *AdminGroup {
 		return nil
 	}
 	out := &AdminGroup{
+		AccountRateMode:             g.AccountRateMode,
+		AccountRateMarkup:           g.AccountRateMarkup,
+		AccountRateBase:             g.AccountRateBase,
 		Group:                       groupFromServiceBase(g),
 		FallbackGroupIDs:            g.FallbackGroupIDs,
 		ForceOpenAIFast:             g.ForceOpenAIFast,

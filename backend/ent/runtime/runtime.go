@@ -1259,6 +1259,16 @@ func init() {
 	groupDescProfitSafetyBuffer := groupFields[68].Descriptor()
 	// group.DefaultProfitSafetyBuffer holds the default value on creation for the profit_safety_buffer field.
 	group.DefaultProfitSafetyBuffer = groupDescProfitSafetyBuffer.Default.(float64)
+	// groupDescAccountRateMode is the schema descriptor for account_rate_mode field.
+	groupDescAccountRateMode := groupFields[69].Descriptor()
+	// group.DefaultAccountRateMode holds the default value on creation for the account_rate_mode field.
+	group.DefaultAccountRateMode = groupDescAccountRateMode.Default.(string)
+	// group.AccountRateModeValidator is a validator for the "account_rate_mode" field. It is called by the builders before save.
+	group.AccountRateModeValidator = groupDescAccountRateMode.Validators[0].(func(string) error)
+	// groupDescAccountRateMarkup is the schema descriptor for account_rate_markup field.
+	groupDescAccountRateMarkup := groupFields[70].Descriptor()
+	// group.DefaultAccountRateMarkup holds the default value on creation for the account_rate_markup field.
+	group.DefaultAccountRateMarkup = groupDescAccountRateMarkup.Default.(float64)
 	idempotencyrecordMixin := schema.IdempotencyRecord{}.Mixin()
 	idempotencyrecordMixinFields0 := idempotencyrecordMixin[0].Fields()
 	_ = idempotencyrecordMixinFields0

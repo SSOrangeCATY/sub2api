@@ -86,8 +86,20 @@ func (r *affiliateRepository) BindInviter(ctx context.Context, userID, inviterID
 			return err
 		}
 
+		// Serialize graph changes before checking ancestry, including simultaneous reciprocal invitations.
+		if _, err := txClient.ExecContext(txCtx, "SELECT pg_advisory_xact_lock(hashtext('affiliate_binding'))"); err != nil {
+			return err
+		}
 		res, err := txClient.ExecContext(txCtx,
-			"UPDATE user_affiliates SET inviter_id = $1, updated_at = NOW() WHERE user_id = $2 AND inviter_id IS NULL",
+			`WITH RECURSIVE ancestors(id) AS (
+                SELECT $1::bigint UNION
+                SELECT a.inviter_id FROM user_affiliates a JOIN ancestors p ON a.user_id=p.id
+                WHERE a.inviter_id IS NOT NULL
+            )
+            UPDATE user_affiliates SET inviter_id = $1, updated_at = NOW()
+            WHERE user_id = $2 AND inviter_id IS NULL
+              AND NOT EXISTS (SELECT 1 FROM ancestors WHERE id=$2)
+              AND EXISTS (SELECT 1 FROM users WHERE id=$1 AND deleted_at IS NULL AND status='active')`,
 			inviterID, userID,
 		)
 		if err != nil {
@@ -121,6 +133,37 @@ func (r *affiliateRepository) AccrueQuota(ctx context.Context, inviterID, invite
 
 	var applied bool
 	err := r.withTx(ctx, func(txCtx context.Context, txClient *dbent.Client) error {
+		if receipt := service.AffiliateReceiptID(txCtx); receipt > 0 {
+			// Only a matching, immutable paid credit can fund an automatic posting.
+			res, err := txClient.ExecContext(txCtx, `
+                INSERT INTO user_affiliate_ledger(user_id,action,amount,source_user_id,paid_receipt_id,frozen_until)
+                SELECT $1,'accrue',$2,$3,p.redeem_code_id,
+                    CASE WHEN $5::integer>0 THEN now()+make_interval(hours=>$5) END
+                FROM paid_balance_credits p WHERE p.redeem_code_id=$4 AND p.user_id=$3
+                  AND EXISTS (SELECT 1 FROM user_affiliates WHERE user_id=$3 AND inviter_id=$1)
+                  AND EXISTS (SELECT 1 FROM users WHERE id=$1 AND deleted_at IS NULL)
+                ON CONFLICT (paid_receipt_id) WHERE paid_receipt_id IS NOT NULL DO NOTHING`,
+				inviterID, amount, inviteeUserID, receipt, freezeHours)
+			if err != nil {
+				return fmt.Errorf("record paid receipt rebate: %w", err)
+			}
+			count, err := res.RowsAffected()
+			if err != nil || count == 0 {
+				return err
+			}
+			if _, err = txClient.ExecContext(txCtx, `UPDATE user_affiliates SET aff_history_quota=aff_history_quota+$1,
+                aff_frozen_quota=aff_frozen_quota+CASE WHEN $3::boolean THEN $1::numeric ELSE 0 END,updated_at=now()
+                WHERE user_id=$2`, amount, inviterID, freezeHours > 0); err != nil {
+				return err
+			}
+			if freezeHours == 0 {
+				if _, err = txClient.ExecContext(txCtx, "SELECT affiliate_credit_balance($1,$2)", inviterID, amount); err != nil {
+					return err
+				}
+			}
+			applied = true
+			return nil
+		}
 		// freezeHours > 0: add to frozen quota; == 0: add to available quota directly
 		var updateSQL string
 		if freezeHours > 0 {
@@ -165,7 +208,7 @@ VALUES ($1, 'accrue', $2, $3, $4, NOW(), NOW())`, inviterID, amount, inviteeUser
 func (r *affiliateRepository) GetAccruedRebateFromInvitee(ctx context.Context, inviterID, inviteeUserID int64) (float64, error) {
 	client := clientFromContext(ctx, r.client)
 	rows, err := client.QueryContext(ctx,
-		`SELECT COALESCE(SUM(amount), 0)::double precision FROM user_affiliate_ledger WHERE user_id = $1 AND source_user_id = $2 AND action = 'accrue'`,
+		`SELECT COALESCE(SUM(amount), 0)::double precision FROM user_affiliate_ledger WHERE user_id = $1 AND source_user_id = $2 AND action = 'accrue' AND NOT activity_reward`,
 		inviterID, inviteeUserID)
 	if err != nil {
 		return 0, fmt.Errorf("query accrued rebate from invitee: %w", err)
@@ -515,17 +558,18 @@ func (r *affiliateRepository) ListInvitees(ctx context.Context, inviterID int64,
 SELECT ua.user_id,
        COALESCE(u.email, ''),
        COALESCE(u.username, ''),
-       ua.created_at,
+       COALESCE(p.bound_at,ua.created_at), COALESCE(p.login_days,0), COALESCE(p.spent,false), p.rewarded_at IS NOT NULL,
        COALESCE(SUM(ual.amount), 0)::double precision AS total_rebate
 FROM user_affiliates ua
+LEFT JOIN affiliate_activity p ON p.invitee_id=ua.user_id
 LEFT JOIN users u ON u.id = ua.user_id
 LEFT JOIN user_affiliate_ledger ual
        ON ual.user_id = $1
       AND ual.source_user_id = ua.user_id
       AND ual.action = 'accrue'
 WHERE ua.inviter_id = $1
-GROUP BY ua.user_id, u.email, u.username, ua.created_at
-ORDER BY ua.created_at DESC
+GROUP BY ua.user_id, u.email, u.username, ua.created_at, p.invitee_id
+ORDER BY COALESCE(p.bound_at,ua.created_at) DESC
 LIMIT $2`, inviterID, limit)
 	if err != nil {
 		return nil, err
@@ -536,7 +580,7 @@ LIMIT $2`, inviterID, limit)
 	for rows.Next() {
 		var item service.AffiliateInvitee
 		var createdAt time.Time
-		if err := rows.Scan(&item.UserID, &item.Email, &item.Username, &createdAt, &item.TotalRebate); err != nil {
+		if err := rows.Scan(&item.UserID, &item.Email, &item.Username, &createdAt, &item.LoginDays, &item.Spent, &item.Rewarded, &item.TotalRebate); err != nil {
 			return nil, err
 		}
 		item.CreatedAt = &createdAt
@@ -638,6 +682,7 @@ FROM user_affiliate_ledger ual
 JOIN users inviter ON inviter.id = ual.user_id
 LEFT JOIN users invitee ON invitee.id = ual.source_user_id
 LEFT JOIN payment_orders po ON po.id = ual.source_order_id
+LEFT JOIN redeem_codes receipt ON receipt.id = ual.paid_receipt_id
 WHERE ual.action = 'accrue'`
 	if where != "" {
 		where = strings.Replace(where, "WHERE ", " AND ", 1)
@@ -674,6 +719,11 @@ SELECT po.id,
        ual.amount::double precision,
        COALESCE(po.payment_type, ''),
        COALESCE(po.status, ''),
+       CASE WHEN ual.activity_reward THEN 'activity'
+            WHEN receipt.type = 'admin_balance' THEN 'admin'
+            WHEN receipt.type = 'balance' THEN 'code'
+            WHEN ual.paid_receipt_id IS NOT NULL THEN 'paid'
+            ELSE '' END,
        ual.created_at
 `+baseJoin+where+`
 `+orderBy+`
@@ -704,6 +754,7 @@ LIMIT $`+fmt.Sprint(len(args)-1)+` OFFSET $`+fmt.Sprint(len(args)), args...)
 			&item.RebateAmount,
 			&item.PaymentType,
 			&item.OrderStatus,
+			&item.RewardSource,
 			&item.CreatedAt,
 		); err != nil {
 			return nil, 0, err
@@ -966,7 +1017,7 @@ SELECT user_id,
        aff_quota::double precision,
        aff_frozen_quota::double precision,
        aff_history_quota::double precision,
-       created_at,
+       COALESCE((SELECT bound_at FROM affiliate_activity WHERE invitee_id=$1),created_at),
        updated_at
 FROM user_affiliates
 WHERE user_id = $1`, userID)

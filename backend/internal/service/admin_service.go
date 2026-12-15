@@ -332,6 +332,8 @@ type UpdateGroupInput struct {
 	GroupType                 *string
 	FallbackRateMultiplier    *float64 // nil: unchanged; -1: clear
 	FallbackGroupIDs          *[]int64
+	AccountRateMode           *string
+	AccountRateMarkup         *float64
 	RateMultiplier            *float64 // 使用指针以支持设置为0
 	IsExclusive               *bool
 	Status                    string

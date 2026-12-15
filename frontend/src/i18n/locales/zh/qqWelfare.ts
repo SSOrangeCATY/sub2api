@@ -3,7 +3,7 @@ export default {
   sourcePaid: '付费',
   sourceGift: '赠送',
   sourceUnknown: '历史 / 未分类',
-  paidHint: '只有明确标记为付费且成功入账的余额才计入福利码门槛；赠送不计入。',
+  paidHint: '付费加款和付费余额码可计入推广返利与福利门槛。赠送不计入。',
   minPaidBalance: '累计付费门槛（USD，0 为不限）',
   paidBalanceTotal: '累计付费充值',
   requireQQForAPI: '使用 API 前必须完成 QQ 认证',

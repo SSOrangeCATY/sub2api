@@ -160,6 +160,10 @@ const (
 	FieldProfitMinMargin = "profit_min_margin"
 	// FieldProfitSafetyBuffer holds the string denoting the profit_safety_buffer field in the database.
 	FieldProfitSafetyBuffer = "profit_safety_buffer"
+	// FieldAccountRateMode holds the string denoting the account_rate_mode field in the database.
+	FieldAccountRateMode = "account_rate_mode"
+	// FieldAccountRateMarkup holds the string denoting the account_rate_markup field in the database.
+	FieldAccountRateMarkup = "account_rate_markup"
 	// EdgeAPIKeys holds the string denoting the api_keys edge name in mutations.
 	EdgeAPIKeys = "api_keys"
 	// EdgeRedeemCodes holds the string denoting the redeem_codes edge name in mutations.
@@ -307,6 +311,8 @@ var Columns = []string{
 	FieldProfitControlEnabled,
 	FieldProfitMinMargin,
 	FieldProfitSafetyBuffer,
+	FieldAccountRateMode,
+	FieldAccountRateMarkup,
 }
 
 var (
@@ -464,6 +470,12 @@ var (
 	DefaultProfitMinMargin float64
 	// DefaultProfitSafetyBuffer holds the default value on creation for the "profit_safety_buffer" field.
 	DefaultProfitSafetyBuffer float64
+	// DefaultAccountRateMode holds the default value on creation for the "account_rate_mode" field.
+	DefaultAccountRateMode string
+	// AccountRateModeValidator is a validator for the "account_rate_mode" field. It is called by the builders before save.
+	AccountRateModeValidator func(string) error
+	// DefaultAccountRateMarkup holds the default value on creation for the "account_rate_markup" field.
+	DefaultAccountRateMarkup float64
 )
 
 // OrderOption defines the ordering options for the Group queries.
@@ -782,6 +794,16 @@ func ByProfitMinMargin(opts ...sql.OrderTermOption) OrderOption {
 // ByProfitSafetyBuffer orders the results by the profit_safety_buffer field.
 func ByProfitSafetyBuffer(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldProfitSafetyBuffer, opts...).ToFunc()
+}
+
+// ByAccountRateMode orders the results by the account_rate_mode field.
+func ByAccountRateMode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAccountRateMode, opts...).ToFunc()
+}
+
+// ByAccountRateMarkup orders the results by the account_rate_markup field.
+func ByAccountRateMarkup(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAccountRateMarkup, opts...).ToFunc()
 }
 
 // ByAPIKeysCount orders the results by api_keys count.

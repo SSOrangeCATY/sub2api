@@ -320,6 +320,8 @@ type UpdateGroupRequest struct {
 	GroupType                 *string                        `json:"group_type" binding:"omitempty,oneof=business fallback"`
 	FallbackRateMultiplier    optionalFallbackRateField      `json:"fallback_rate_multiplier"`
 	FallbackGroupIDs          *[]int64                       `json:"fallback_group_ids"`
+	AccountRateMode           *string                        `json:"account_rate_mode"`
+	AccountRateMarkup         *float64                       `json:"account_rate_markup"`
 	RateMultiplier            *float64                       `json:"rate_multiplier"`
 	IsExclusive               *bool                          `json:"is_exclusive"`
 	Status                    string                         `json:"status" binding:"omitempty,oneof=active inactive"`
@@ -876,6 +878,8 @@ func (h *GroupHandler) Update(c *gin.Context) {
 	}
 
 	group, err := h.adminService.UpdateGroup(c.Request.Context(), groupID, &service.UpdateGroupInput{
+		AccountRateMode:                 req.AccountRateMode,
+		AccountRateMarkup:               req.AccountRateMarkup,
 		Name:                            req.Name,
 		Description:                     req.Description,
 		I18n:                            req.I18n,

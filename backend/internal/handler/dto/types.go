@@ -173,6 +173,9 @@ type Group struct {
 // AdminGroup 是管理员接口使用的 group DTO（包含敏感/内部字段）。
 // 注意：普通用户接口不得返回 model_routing/account_count/account_groups 等内部信息。
 type AdminGroup struct {
+	AccountRateMode   string   `json:"account_rate_mode"`
+	AccountRateMarkup float64  `json:"account_rate_markup"`
+	AccountRateBase   *float64 `json:"account_rate_base"`
 	Group
 	// Ordered fallback candidates are internal routing configuration.
 	FallbackGroupIDs []int64 `json:"fallback_group_ids"`

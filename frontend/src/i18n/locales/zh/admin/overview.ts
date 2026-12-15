@@ -444,6 +444,7 @@ export default {
         orderAmount: '充值金额',
         payAmount: '支付金额',
         rebateAmount: '返利金额',
+        source: { activity: '活跃奖励', admin: '管理员付费加款', code: '付费兑换码', paid: '付费入账' },
         paymentType: '支付方式',
         orderStatus: '订单状态',
         transferAmount: '提取金额',
@@ -851,6 +852,16 @@ export default {
 
     // Groups Management
     groups: {
+      rateMode: '计价方式',
+      manualRate: '手动设置倍率',
+      fixedMarkup: '跟随账号 · 固定加值',
+      percentMarkup: '跟随账号 · 按百分比上调',
+      rateMarkup: '上调幅度',
+      mixedRates: '账号倍率不一致，统一后可自动跟随。',
+      emptyRates: '请先绑定倍率相同的账号。',
+      accountBase: '账号倍率',
+      following: '自动跟随',
+      followPaused: '跟随暂停，保留原倍率',
       monitorFallback: {
         followTarget: '跟随当前路由分组',
         entryRate: '兜底固定倍率',

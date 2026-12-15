@@ -269,6 +269,10 @@
             <span v-else class="text-sm text-gray-700 dark:text-gray-300"
               >{{ value }}x</span
             >
+            <small v-if="row.account_rate_mode && row.account_rate_mode !== 'manual' && row.group_type !== 'fallback'" class="block text-xs">
+              {{ t(row.account_rate_base == null ? 'admin.groups.followPaused' : 'admin.groups.following') }}
+              +{{ row.account_rate_markup }}{{ row.account_rate_mode === 'percent' ? '%' : '×' }}
+            </small>
           </template>
 
           <template #cell-is_exclusive="{ value }">
@@ -2210,14 +2214,13 @@
             t("admin.groups.form.rateMultiplier")
           }}</label>
           <FallbackRateField v-if="editForm.group_type === 'fallback'" v-model="editForm.fallback_rate_multiplier" id="edit-fallback-rate" />
-          <input v-else
-            v-model.number="editForm.rate_multiplier"
-            type="number"
-            step="0.001"
-            min="0.001"
-            required
-            class="input"
-            data-tour="group-form-multiplier"
+          <AccountRateField
+            v-else
+            v-model:mode="editForm.account_rate_mode"
+            v-model:markup="editForm.account_rate_markup"
+            v-model:rate="editForm.rate_multiplier"
+            :base="editingGroup?.account_rate_base"
+            :count="editingGroup?.account_count ?? 0"
           />
         </div>
         <div>
@@ -4196,6 +4199,7 @@
 </template>
 
 <script setup lang="ts">
+import AccountRateField from '@/components/group/AccountRateField.vue';
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useAppStore } from "@/stores/app";
@@ -5256,6 +5260,8 @@ const convertApiFormatToRoutingRules = async (
 };
 
 const editForm = reactive({
+  account_rate_mode: 'manual' as 'manual' | 'fixed' | 'percent',
+  account_rate_markup: 0,
   fallback_rate_multiplier: null as number | null,
   group_type: "business" as "business" | "fallback",
   fallback_group_ids: [] as number[],
@@ -6054,6 +6060,8 @@ const handleEdit = async (group: AdminGroup) => {
   );
   editForm.platform = group.platform;
   editForm.rate_multiplier = group.rate_multiplier;
+  editForm.account_rate_mode = group.account_rate_mode ?? 'manual';
+  editForm.account_rate_markup = group.account_rate_markup ?? 0;
   editForm.fallback_rate_multiplier = group.fallback_rate_multiplier ?? null;
   editForm.is_exclusive = group.is_exclusive;
   editForm.status = group.status;

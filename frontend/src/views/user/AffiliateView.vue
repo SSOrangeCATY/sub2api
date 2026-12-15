@@ -8,46 +8,27 @@
       </div>
 
       <template v-else-if="detail">
-        <div class="pt-affiliate-summary grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div class="card p-5">
-            <p class="flex items-center gap-1.5 text-sm text-gray-500 dark:text-dark-400">
-              <Icon name="dollar" size="sm" class="text-primary-500" />
-              {{ t('affiliate.stats.rebateRate') }}
-            </p>
-            <p class="mt-2 text-2xl font-semibold text-primary-600 dark:text-primary-400">
-              {{ formattedRebateRate }}<span class="ml-0.5 text-base font-medium">%</span>
-            </p>
-            <p class="mt-1 text-xs text-gray-400 dark:text-dark-500">
-              {{ t('affiliate.stats.rebateRateHint') }}
-            </p>
+        <header class="referral-strip">
+          <div>
+            <span class="referral-kicker">// REFERRALS</span>
+            <h2>{{ t('affiliate.title') }}</h2>
+            <p>{{ t('affiliate.description') }}</p>
           </div>
-          <div class="card p-5">
-            <p class="text-sm text-gray-500 dark:text-dark-400">{{ t('affiliate.stats.invitedUsers') }}</p>
-            <p class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">
-              {{ formatCount(detail.aff_count) }}
-            </p>
+          <div class="referral-rate">
+            <span>{{ t('affiliate.stats.rebateRate') }}</span>
+            <strong>{{ formattedRebateRate }}<small>%</small></strong>
           </div>
-          <div class="card p-5">
-            <p class="text-sm text-gray-500 dark:text-dark-400">{{ t('affiliate.stats.availableQuota') }}</p>
-            <p class="mt-2 text-2xl font-semibold text-emerald-600 dark:text-emerald-400">
-              {{ formatCurrency(detail.aff_quota) }}
-            </p>
-          </div>
-          <div class="card p-5">
-            <p class="text-sm text-gray-500 dark:text-dark-400">{{ t('affiliate.stats.totalQuota') }}</p>
-            <p class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">
-              {{ formatCurrency(detail.aff_history_quota) }}
-            </p>
-            <p v-if="detail.aff_frozen_quota > 0" class="mt-1 text-xs text-amber-600 dark:text-amber-400">
-              {{ t('affiliate.stats.frozenQuota') }}: {{ formatCurrency(detail.aff_frozen_quota) }}
-            </p>
-          </div>
-        </div>
+        </header>
 
-        <div class="card p-6">
-          <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ t('affiliate.title') }}</h3>
-          <p class="mt-1 text-sm text-gray-500 dark:text-dark-400">{{ t('affiliate.description') }}</p>
+        <dl class="referral-metrics">
+          <div><dt>{{ t('affiliate.stats.invitedUsers') }}</dt><dd>{{ formatCount(detail.aff_count) }}</dd></div>
+          <div><dt>{{ t('affiliate.stats.totalQuota') }}</dt><dd>{{ formatCurrency(detail.aff_history_quota) }}</dd></div>
+          <div><dt>{{ t('affiliate.stats.availableQuota') }}</dt><dd>{{ formatCurrency(detail.aff_quota) }}</dd></div>
+          <div><dt>{{ t('affiliate.stats.frozenQuota') }}</dt><dd>{{ formatCurrency(detail.aff_frozen_quota) }}</dd></div>
+        </dl>
 
+        <section class="card p-5">
+          <span class="referral-kicker">// SHARE</span>
           <div class="mt-5 grid gap-4 md:grid-cols-2">
             <div class="space-y-2">
               <p class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('affiliate.yourCode') }}</p>
@@ -72,18 +53,34 @@
             </div>
           </div>
 
-          <div class="mt-5 rounded-xl border border-primary-200 bg-primary-50 p-4 dark:border-primary-900/40 dark:bg-primary-900/20">
-            <p class="text-sm font-medium text-primary-800 dark:text-primary-200">{{ t('affiliate.tips.title') }}</p>
-            <ul class="mt-2 space-y-1 text-sm text-primary-700 dark:text-primary-300">
-              <li>1. {{ t('affiliate.tips.line1') }}</li>
-              <li>2. {{ t('affiliate.tips.line2', { rate: `${formattedRebateRate}%` }) }}</li>
-              <li>3. {{ t('affiliate.tips.line3') }}</li>
-              <li v-if="detail.aff_frozen_quota > 0">4. {{ t('affiliate.tips.line4') }}</li>
-            </ul>
-          </div>
-        </div>
+          <ol class="referral-rules">
+            <li>
+              {{ t(detail.admin_paid_enabled ? 'affiliate.paidAdmin' : 'affiliate.paid', { rate: formattedRebateRate }) }}
+              {{ detail.freeze_hours ? t('affiliate.frozen', { hours: detail.freeze_hours }) : t('affiliate.auto') }}
+            </li>
+            <li v-if="detail.activity_reward">
+              {{ t('affiliate.activity', { days: detail.login_days, amount: formatCurrency(detail.activity_reward) }) }}
+            </li>
+          </ol>
+        </section>
 
-        <div class="card p-6">
+        <section class="card p-5">
+          <span class="referral-kicker">// INVITER</span>
+          <p v-if="detail.inviter_id" role="status" class="mt-2 font-semibold">{{ t('affiliate.bound') }}</p>
+          <form v-else class="referral-bind" @submit.prevent="bindInviter">
+            <div>
+              <label class="font-semibold" for="referral-code">{{ t('affiliate.referralCode') }}</label>
+              <p id="binding-notice" class="text-sm">{{ t('affiliate.permanence') }}</p>
+            </div>
+            <input id="referral-code" v-model.trim="referralCode" class="input uppercase" required minlength="4"
+              maxlength="32" pattern="[a-zA-Z0-9_\-]+" :placeholder="t('affiliate.enterCode')" aria-describedby="binding-notice" />
+            <button type="submit" class="btn btn-primary" :disabled="binding || !referralCode">
+              {{ t(binding ? 'affiliate.binding' : 'affiliate.bind') }}
+            </button>
+          </form>
+        </section>
+
+        <div v-if="detail.aff_quota > 0 || detail.aff_frozen_quota > 0" class="card p-6">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ t('affiliate.transfer.title') }}</h3>
@@ -105,16 +102,28 @@
         </div>
 
         <div class="card p-6">
+          <span class="referral-kicker">// RECORDS</span>
           <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ t('affiliate.invitees.title') }}</h3>
           <div v-if="detail.invitees.length === 0" class="mt-4 rounded-xl border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500 dark:border-dark-700 dark:text-dark-400">
             {{ t('affiliate.invitees.empty') }}
           </div>
           <div v-else class="mt-4 overflow-x-auto">
-            <table class="w-full min-w-[560px] text-left text-sm">
+            <ul class="invitees-mobile">
+              <li v-for="item in detail.invitees" :key="item.user_id">
+                <div><strong>{{ item.email || item.username }}</strong><b>{{ formatCurrency(item.total_rebate) }}</b></div>
+                <div v-if="detail.activity_reward">
+                  <span>{{ t('affiliate.loginProgress', { count: item.login_days || 0, days: detail.login_days }) }}</span>
+                  <span>{{ t(item.rewarded ? 'affiliate.rewarded' : item.spent ? 'affiliate.spent' : 'affiliate.waiting') }}</span>
+                </div>
+                <span v-if="item.created_at">{{ formatDateTime(item.created_at) }}</span>
+              </li>
+            </ul>
+            <table class="hidden w-full min-w-[560px] text-left text-sm md:table">
               <thead>
                 <tr class="border-b border-gray-200 text-gray-500 dark:border-dark-700 dark:text-dark-400">
                   <th class="px-3 py-2 font-medium">{{ t('affiliate.invitees.columns.email') }}</th>
                   <th class="px-3 py-2 font-medium">{{ t('affiliate.invitees.columns.username') }}</th>
+                  <th v-if="detail.activity_reward" class="px-3 py-2 font-medium">{{ t('affiliate.progress') }}</th>
                   <th class="px-3 py-2 font-medium text-right">{{ t('affiliate.invitees.columns.rebate') }}</th>
                   <th class="px-3 py-2 font-medium">{{ t('affiliate.invitees.columns.joinedAt') }}</th>
                 </tr>
@@ -127,6 +136,13 @@
                 >
                   <td class="px-3 py-3 text-gray-900 dark:text-white">{{ item.email || '-' }}</td>
                   <td class="px-3 py-3 text-gray-700 dark:text-gray-300">{{ item.username || '-' }}</td>
+                  <td v-if="detail.activity_reward" class="px-3 py-3">
+                    <b v-if="item.rewarded">{{ t('affiliate.rewarded') }}</b>
+                    <template v-else>
+                      {{ t('affiliate.loginProgress', { count: item.login_days || 0, days: detail.login_days }) }}
+                      · {{ t(item.spent ? 'affiliate.spent' : 'affiliate.waiting') }}
+                    </template>
+                  </td>
                   <td class="px-3 py-3 text-right font-medium text-emerald-600 dark:text-emerald-400">{{ formatCurrency(item.total_rebate) }}</td>
                   <td class="px-3 py-3 text-gray-700 dark:text-gray-300">{{ formatDateTime(item.created_at) || '-' }}</td>
                 </tr>
@@ -160,6 +176,29 @@ const { copyToClipboard } = useClipboard()
 const loading = ref(true)
 const transferring = ref(false)
 const detail = ref<UserAffiliateDetail | null>(null)
+
+const referralCode = ref('')
+const binding = ref(false)
+
+async function bindInviter() {
+  if (binding.value || !detail.value || detail.value.inviter_id) return
+  const code = referralCode.value.trim().toUpperCase()
+  if (code === detail.value.aff_code.toUpperCase()) {
+    appStore.showError(t('affiliate.selfCode'))
+    return
+  }
+  binding.value = true
+  try {
+    await userAPI.bindAffiliate(code)
+    referralCode.value = ''
+    appStore.showSuccess(t('affiliate.bound'))
+    await loadAffiliateDetail(true)
+  } catch {
+    appStore.showError(t('affiliate.invalid'))
+  } finally {
+    binding.value = false
+  }
+}
 
 const inviteLink = computed(() => {
   if (!detail.value) return ''
@@ -225,3 +264,40 @@ onMounted(() => {
   void loadAffiliateDetail()
 })
 </script>
+
+<style scoped>
+.pt-affiliate-layout { font-variant-numeric: tabular-nums; color: var(--ef-ink); }
+.pt-affiliate-layout > .card { background: var(--ef-panel) !important; color: var(--ef-ink); }
+.invitees-mobile li { display: grid; gap: 5px; padding: 12px 0; border-top: 1px solid var(--ef-rule); font-size: 13px; color: var(--ef-ink-2); }
+.invitees-mobile li div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; overflow-wrap: anywhere; }
+.invitees-mobile li div:first-child { font-size: 15px; color: var(--ef-ink); }
+@media (min-width: 768px) { .invitees-mobile { display: none; } }
+.referral-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  padding: clamp(20px, 4vw, 40px); background: #161616; color: #fff;
+}
+.referral-strip h2 { margin: 6px 0; font-size: clamp(26px, 3vw, 40px); font-weight: 800; }
+.referral-strip p { font-size: 14px; color: #ccc; }
+.referral-kicker { font: 750 12px var(--ef-font-ui); font-stretch: 125%; letter-spacing: .14em; }
+.referral-rate { display: grid; justify-items: end; border-left: 1px solid #555; padding-left: 8%; }
+.referral-rate span { background: var(--ef-signal); color: #161616; padding: 3px 10px; font-size: 13px; font-weight: 700; }
+.referral-rate strong { font: 700 clamp(50px, 6vw, 80px)/1.12 var(--ef-font-ui); font-stretch: 125%; }
+.referral-rate small { font-size: .5em; }
+.referral-metrics { margin-top: 0 !important; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); background: var(--ef-panel); }
+.referral-metrics div { padding: 18px 20px; border: solid var(--ef-rule); border-width: 0 1px 1px 0; overflow-wrap: anywhere; }
+.referral-metrics dt, .referral-bind p, .referral-rules { font-size: 14px; color: var(--ef-ink-2); }
+.referral-metrics dd { font: 700 clamp(21px,2.5vw,32px) var(--ef-font-ui); margin-top: 5px; }
+.referral-rules { margin-top: 20px; counter-reset: rule; }
+.referral-rules li { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--ef-rule); }
+.referral-rules li::before { counter-increment: rule; content: counter(rule, decimal-leading-zero); font: 700 13px var(--ef-font-ui); }
+.referral-bind { display: grid; margin-top: 10px; grid-template-columns: 1fr minmax(160px, 32%) auto; gap: 12px; align-items: center; }
+.pt-affiliate-layout .btn { min-height: 44px; }
+.pt-affiliate-layout :focus-visible { outline: 2px solid var(--ef-ink); outline-offset: 3px; }
+@media (max-width: 760px) {
+  .referral-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .referral-metrics div { padding: 14px; }
+  .referral-bind { grid-template-columns: 1fr; }
+  .referral-rate { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 8px 0 0; border-left: none; border-top: 1px solid #555; }
+  .referral-strip { gap: 14px; }
+}
+</style>

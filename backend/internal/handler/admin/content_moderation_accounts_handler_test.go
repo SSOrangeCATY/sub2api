@@ -51,6 +51,17 @@ func (r *moderationAccountsHandlerSettingRepo) Set(_ context.Context, key, value
 	return nil
 }
 
+func (r *moderationAccountsHandlerSettingRepo) CompareAndSetContentModerationConfig(_ context.Context, value string, _ []int64, expected int64) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	current, err := service.ContentModerationConfigRevision(r.values[service.SettingKeyContentModerationConfig])
+	if err != nil || current != expected {
+		return false, err
+	}
+	r.values[service.SettingKeyContentModerationConfig] = value
+	return true, nil
+}
+
 type moderationAccountsHandlerStubRepo struct {
 	service.ContentModerationRepository
 	accounts   []service.ContentModerationExcludedAccount
@@ -117,6 +128,7 @@ func TestContentModerationHandler_ExcludedAccountsConfigAndSearch(t *testing.T) 
 
 	// 2. 更新配置写入 excluded_account_ids 并验证 GET /config 正确回显详情
 	payload, err := json.Marshal(map[string]any{
+		"expected_revision":    1,
 		"excluded_account_ids": []int64{12, 35},
 	})
 	require.NoError(t, err)

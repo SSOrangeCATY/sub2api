@@ -3,14 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AffiliateView from '../AffiliateView.vue'
 
-const { copyToClipboard, getAffiliateDetail } = vi.hoisted(() => ({
+const { copyToClipboard, getAffiliateDetail, bindAffiliate } = vi.hoisted(() => ({
   copyToClipboard: vi.fn(),
   getAffiliateDetail: vi.fn(),
+  bindAffiliate: vi.fn(),
 }))
 
 vi.mock('@/api/user', () => ({
   default: {
     getAffiliateDetail,
+    bindAffiliate,
     transferAffiliateQuota: vi.fn(),
   },
 }))
@@ -59,6 +61,25 @@ describe('AffiliateView', () => {
       effective_rebate_rate_percent: 10,
       invitees: [],
     })
+  })
+
+  it('blocks self-referrals and removes the form after a successful binding', async () => {
+    const profile = { aff_code: 'MYCODE', aff_count: 0, aff_quota: 0, aff_history_quota: 0, invitees: [] }
+    getAffiliateDetail.mockResolvedValueOnce(profile).mockResolvedValueOnce({ ...profile, inviter_id: 9 })
+    const wrapper = mount(AffiliateView, {
+      global: { stubs: { AppLayout: { template: '<main><slot /></main>' }, Icon: true } },
+    })
+    await flushPromises()
+    await wrapper.get('#referral-code').setValue('mycode')
+    await wrapper.get('form').trigger('submit')
+    expect(bindAffiliate).not.toHaveBeenCalled()
+    await wrapper.get('#referral-code').setValue(' friend_7 ')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(bindAffiliate).toHaveBeenCalledWith('FRIEND_7')
+    expect(wrapper.find('#referral-code').exists()).toBe(false)
+    expect(wrapper.text()).toContain('affiliate.bound')
+    wrapper.unmount()
   })
 
   it('stacks long values and copy controls on mobile while retaining desktop rows', async () => {

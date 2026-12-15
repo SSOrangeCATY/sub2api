@@ -1060,7 +1060,7 @@ func (s *GatewayService) QuoteUsageCost(ctx context.Context, input *RecordUsageI
 		if input.APIKey.GroupID != nil && !isCacheStorageOnlyResult(input.Result) {
 			storage := s.cacheStorageCost(input.Result, billingModel)
 			applyAccountStatsCost(ctx, log, s.channelService, s.billingService, input.Account.ID, *input.APIKey.GroupID, input.Result.UpstreamModel, input.Result.Model,
-				UsageTokens{InputTokens: input.Result.Usage.InputTokens, OutputTokens: input.Result.Usage.OutputTokens, CacheCreationTokens: input.Result.Usage.CacheCreationInputTokens, CacheReadTokens: input.Result.Usage.CacheReadInputTokens, CacheCreation5mTokens: input.Result.Usage.CacheCreation5mTokens, CacheCreation1hTokens: input.Result.Usage.CacheCreation1hTokens, ImageOutputTokens: input.Result.Usage.ImageOutputTokens}, cost.TotalCost-storage, pricingAt, true, cost.SearchCost)
+				input.Result.Usage.billingUsageTokens(), cost.TotalCost-storage, pricingAt, true, input.Result.upstreamPriceFactor(), cost.SearchCost)
 			addCacheStorageToAccountStatsCost(log, storage)
 		}
 		if err := applyPurchasePricing(user, cost, log, input.Account.BillingRateMultiplier()); err != nil {

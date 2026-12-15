@@ -975,6 +975,8 @@ var (
 		{Name: "profit_control_enabled", Type: field.TypeBool, Default: false},
 		{Name: "profit_min_margin", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "decimal(10,4)"}},
 		{Name: "profit_safety_buffer", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "decimal(10,4)"}},
+		{Name: "account_rate_mode", Type: field.TypeString, Size: 12, Default: "manual"},
+		{Name: "account_rate_markup", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "decimal(12,4)"}},
 	}
 	// GroupsTable holds the schema information for the "groups" table.
 	GroupsTable = &schema.Table{

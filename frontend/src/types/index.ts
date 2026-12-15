@@ -147,6 +147,9 @@ export interface RegisterRequest {
 }
 
 export interface AffiliateInvitee {
+  login_days?: number
+  spent?: boolean
+  rewarded?: boolean
   user_id: number
   email: string
   username: string
@@ -155,6 +158,10 @@ export interface AffiliateInvitee {
 }
 
 export interface UserAffiliateDetail {
+  login_days?: number
+  activity_reward?: number
+  admin_paid_enabled?: boolean
+  freeze_hours?: number
   user_id: number
   aff_code: string
   inviter_id?: number | null
@@ -644,6 +651,9 @@ export interface Group {
 }
 
 export interface AdminGroup extends Group {
+  account_rate_mode?: 'manual' | 'fixed' | 'percent'
+  account_rate_markup?: number
+  account_rate_base?: number | null
   // 管理端的 name / description 始终是原字段，各语言译文另放在 i18n 里
   i18n?: GroupI18n
   force_openai_fast: boolean
@@ -885,6 +895,8 @@ export interface CreateGroupRequest {
 }
 
 export interface UpdateGroupRequest {
+  account_rate_mode?: 'manual' | 'fixed' | 'percent'
+  account_rate_markup?: number
   fallback_rate_multiplier?: number | null
   group_type?: "business" | "fallback"
   fallback_group_ids?: number[]

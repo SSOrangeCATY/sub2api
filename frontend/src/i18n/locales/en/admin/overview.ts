@@ -444,6 +444,7 @@ export default {
         orderAmount: 'Top-up Amount',
         payAmount: 'Paid Amount',
         rebateAmount: 'Rebate Amount',
+        source: { activity: 'Activity reward', admin: 'Paid admin credit', code: 'Paid code', paid: 'Paid credit' },
         paymentType: 'Payment Method',
         orderStatus: 'Order Status',
         transferAmount: 'Transfer Amount',
@@ -854,6 +855,16 @@ export default {
 
     // Groups
     groups: {
+      rateMode: 'Pricing mode',
+      manualRate: 'Manual multiplier',
+      fixedMarkup: 'Account rate + fixed amount',
+      percentMarkup: 'Account rate + percentage',
+      rateMarkup: 'Markup',
+      mixedRates: 'Align account rates to enable automatic pricing.',
+      emptyRates: 'Assign accounts with a common rate first.',
+      accountBase: 'Account rate',
+      following: 'Following',
+      followPaused: 'Paused · last rate retained',
       monitorFallback: {
         followTarget: 'Follow routed group',
         entryRate: 'Fallback fixed multiplier',

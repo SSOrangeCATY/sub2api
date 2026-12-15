@@ -1221,6 +1221,9 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	if group.GroupType == GroupTypeFallback && (group.IsSubscriptionType() || group.ClaudeCodeOnly || group.FallbackGroupID != nil || group.FallbackGroupIDOnInvalidRequest != nil || len(input.CopyAccountsFromGroupIDs) > 0) {
 		return nil, infraerrors.BadRequest("INVALID_FALLBACK_ENTRY", "fallback entries cannot use subscriptions, client fallbacks or copied accounts")
 	}
+	if err := configureAccountRate(group, input); err != nil {
+		return nil, err
+	}
 	if err := s.groupRepo.Update(ctx, group); err != nil {
 		return nil, err
 	}
@@ -1679,4 +1682,40 @@ func (s *adminServiceImpl) ReplaceUserGroup(ctx context.Context, userID, oldGrou
 	}
 
 	return &ReplaceUserGroupResult{MigratedKeys: migrated}, nil
+}
+
+// configureAccountRate validates the admin preview. PostgreSQL recalculates it under
+// the group lock so stale form submissions cannot overwrite an automatic price.
+func configureAccountRate(g *Group, input *UpdateGroupInput) error {
+	mode, markup := g.AccountRateMode, g.AccountRateMarkup
+	if mode == "" {
+		mode = "manual"
+	}
+	if input.AccountRateMode != nil {
+		mode = *input.AccountRateMode
+	}
+	if input.AccountRateMarkup != nil {
+		markup = *input.AccountRateMarkup
+	}
+	if mode == "manual" || g.GroupType == GroupTypeFallback {
+		g.AccountRateMode, g.AccountRateMarkup = "manual", 0
+		return nil
+	}
+	if (mode != "fixed" && mode != "percent") || !(markup >= 0 && markup < 1e8) {
+		return infraerrors.BadRequest("INVALID_ACCOUNT_MARKUP", "Invalid account rate markup")
+	}
+	if mode != g.AccountRateMode || markup != g.AccountRateMarkup {
+		if g.AccountRateBase == nil || len(input.CopyAccountsFromGroupIDs) > 0 {
+			return infraerrors.BadRequest("UNEVEN_ACCOUNT_RATES", "Assign accounts with the same rate before enabling automatic pricing")
+		}
+		price := *g.AccountRateBase + markup
+		if mode == "percent" {
+			price = *g.AccountRateBase * (1 + markup/100)
+		}
+		if !(price >= 0.00005 && price < 999999.99995) {
+			return infraerrors.BadRequest("INVALID_GROUP_PRICE", "Selling rate is outside the supported range")
+		}
+	}
+	g.AccountRateMode, g.AccountRateMarkup = mode, markup
+	return nil
 }

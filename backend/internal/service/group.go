@@ -35,6 +35,9 @@ type Group struct {
 	GroupType              string
 	FallbackRateMultiplier *float64
 	FallbackGroupIDs       []int64
+	AccountRateMode        string
+	AccountRateMarkup      float64
+	AccountRateBase        *float64
 	RateMultiplier         float64
 	// 高峰时段倍率：peak_rate_enabled 为 true 且当前时刻处于 [PeakStart, PeakEnd) 时，
 	// token 计费倍率额外乘以 PeakRateMultiplier。详见 PeakMultiplierAt。

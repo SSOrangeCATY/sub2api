@@ -7488,6 +7488,19 @@
             </div>
 
             <div v-if="form.affiliate_enabled" class="space-y-6">
+              <fieldset class="border-y border-current py-4">
+                <legend class="pr-3 text-xs font-bold tracking-widest">// {{ t('admin.settings.features.affiliate.activity') }}</legend>
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <label class="input-label">{{ t('admin.settings.features.affiliate.loginDays') }}
+                    <input v-model.number="form.affiliate_login_days" type="number" min="1" max="3650" step="1" required class="input mt-2" />
+                  </label>
+                  <label class="input-label">{{ t('admin.settings.features.affiliate.reward') }}
+                    <input v-model.number="form.affiliate_activity_reward" type="number" min="0" max="100000000" step="0.00000001" required class="input mt-2" />
+                  </label>
+                </div>
+                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">{{ t('admin.settings.features.affiliate.activityHint') }}</p>
+              </fieldset>
+
               <div class="flex items-center justify-between">
                 <div>
                   <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -7512,7 +7525,7 @@
                     min="0"
                     max="100"
                     class="input pr-8"
-                    placeholder="20"
+                    placeholder="1"
                   />
                   <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">%</span>
                 </div>
@@ -9764,11 +9777,13 @@ const form = reactive<SettingsForm>({
   default_balance: 0,
   default_platform_quotas: normalizePlatformQuotasMap() as DefaultPlatformQuotasMap,
   account_scheduling_thresholds: normalizeAccountSchedulingThresholdsMap(),
-  affiliate_rebate_rate: 20,
+  affiliate_rebate_rate: 1,
+  affiliate_login_days: 7,
+  affiliate_activity_reward: 0,
   affiliate_rebate_freeze_hours: 0,
   affiliate_rebate_duration_days: 0,
   affiliate_rebate_per_invitee_cap: 0,
-  affiliate_admin_recharge_enabled: false,
+  affiliate_admin_recharge_enabled: true,
   default_concurrency: 1,
   default_subscriptions: [],
   force_email_on_third_party_signup: false,
@@ -11473,6 +11488,8 @@ async function saveSettings() {
         Math.max(0, Number(form.affiliate_rebate_rate) || 0),
       ),
       affiliate_rebate_freeze_hours: Math.max(0, Math.min(720, Number(form.affiliate_rebate_freeze_hours) || 0)),
+      affiliate_login_days: Math.max(1, Math.min(3650, Math.floor(Number(form.affiliate_login_days) || 7))),
+      affiliate_activity_reward: Math.min(1e8, Math.max(0, Number(form.affiliate_activity_reward) || 0)),
       affiliate_rebate_duration_days: Math.max(0, Math.min(3650, Math.floor(Number(form.affiliate_rebate_duration_days) || 0))),
       affiliate_rebate_per_invitee_cap: Math.max(0, Number(form.affiliate_rebate_per_invitee_cap) || 0),
       affiliate_admin_recharge_enabled: form.affiliate_admin_recharge_enabled,

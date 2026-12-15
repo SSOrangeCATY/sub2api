@@ -310,6 +310,7 @@ func (r *groupRepository) GetByID(ctx context.Context, id int64) (*service.Group
 		out.AccountCount = c.Total
 		out.ActiveAccountCount = c.Active
 		out.RateLimitedAccountCount = c.RateLimited
+		out.AccountRateBase = c.Base
 	}
 	return out, nil
 }
@@ -370,6 +371,8 @@ func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) er
 		SetPlatform(groupIn.Platform).
 		SetGroupType(groupIn.GroupType).
 		SetFallbackGroupIds(groupIn.FallbackGroupIDs).
+		SetAccountRateMode(groupIn.AccountRateMode).
+		SetAccountRateMarkup(groupIn.AccountRateMarkup).
 		SetRateMultiplier(groupIn.RateMultiplier).
 		SetIsExclusive(groupIn.IsExclusive).
 		SetStatus(groupIn.Status).
@@ -538,6 +541,7 @@ func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) er
 		}
 	}
 	groupIn.UpdatedAt = updated.UpdatedAt
+	groupIn.RateMultiplier = updated.RateMultiplier
 	if err := enqueueSchedulerOutbox(ctx, r.sql, service.SchedulerOutboxEventGroupChanged, nil, &groupIn.ID, nil); err != nil {
 		logger.LegacyPrintf("repository.group", "[SchedulerOutbox] enqueue group update failed: group=%d err=%v", groupIn.ID, err)
 	}
@@ -623,6 +627,7 @@ func (r *groupRepository) listWithFiltersQuery(ctx context.Context, q *dbent.Gro
 			outGroups[i].AccountCount = c.Total
 			outGroups[i].ActiveAccountCount = c.Active
 			outGroups[i].RateLimitedAccountCount = c.RateLimited
+			outGroups[i].AccountRateBase = c.Base
 		}
 	}
 
@@ -708,6 +713,7 @@ func (r *groupRepository) listWithAccountCountSort(ctx context.Context, q *dbent
 		g.AccountCount = c.Total
 		g.ActiveAccountCount = c.Active
 		g.RateLimitedAccountCount = c.RateLimited
+		g.AccountRateBase = c.Base
 		if idx, ok := pageIdx[g.ID]; ok {
 			outGroups[idx] = *g
 		}
@@ -794,6 +800,7 @@ func (r *groupRepository) ListActive(ctx context.Context) ([]service.Group, erro
 			outGroups[i].AccountCount = c.Total
 			outGroups[i].ActiveAccountCount = c.Active
 			outGroups[i].RateLimitedAccountCount = c.RateLimited
+			outGroups[i].AccountRateBase = c.Base
 		}
 	}
 
@@ -867,6 +874,7 @@ func (r *groupRepository) ListActiveByPlatform(ctx context.Context, platform str
 			outGroups[i].AccountCount = c.Total
 			outGroups[i].ActiveAccountCount = c.Active
 			outGroups[i].RateLimitedAccountCount = c.RateLimited
+			outGroups[i].AccountRateBase = c.Base
 		}
 	}
 
@@ -1099,6 +1107,7 @@ func (r *groupRepository) deleteCascade(ctx context.Context, id int64, requireEm
 }
 
 type groupAccountCounts struct {
+	Base        *float64
 	Total       int64
 	Active      int64
 	RateLimited int64
@@ -1137,8 +1146,11 @@ func (r *groupRepository) loadAccountCounts(ctx context.Context, groupIDs []int6
 		fmt.Sprintf(`SELECT ag.group_id,
 			COUNT(*) FILTER (WHERE a.deleted_at IS NULL) AS total,
 			COUNT(*) FILTER (WHERE %s) AS active,
-			COUNT(*) FILTER (WHERE %s) AS rate_limited
-		FROM account_groups ag
+			COUNT(*) FILTER (WHERE %s) AS rate_limited,
+            CASE WHEN MIN(a.rate_multiplier) FILTER (WHERE a.deleted_at IS NULL)
+                    = MAX(a.rate_multiplier) FILTER (WHERE a.deleted_at IS NULL)
+                THEN MIN(a.rate_multiplier) FILTER (WHERE a.deleted_at IS NULL) END AS uniform_rate
+        FROM account_groups ag
 		JOIN accounts a ON a.id = ag.account_id
 		WHERE ag.group_id = ANY($1)
 		GROUP BY ag.group_id`, groupAccountAvailableSQL, groupAccountTemporarilyLimitedSQL),
@@ -1157,7 +1169,7 @@ func (r *groupRepository) loadAccountCounts(ctx context.Context, groupIDs []int6
 	for rows.Next() {
 		var groupID int64
 		var c groupAccountCounts
-		if err = rows.Scan(&groupID, &c.Total, &c.Active, &c.RateLimited); err != nil {
+		if err = rows.Scan(&groupID, &c.Total, &c.Active, &c.RateLimited, &c.Base); err != nil {
 			return nil, err
 		}
 		counts[groupID] = c
