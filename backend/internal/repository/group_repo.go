@@ -219,6 +219,8 @@ func createGroupRecord(ctx context.Context, client *dbent.Client, groupIn *servi
 	}
 	groupIn.ID = created.ID
 	groupIn.GroupType = created.GroupType
+	groupIn.AccountRateMode = created.AccountRateMode
+	groupIn.AccountRateMarkup = created.AccountRateMarkup
 	groupIn.FallbackGroupIDs = created.FallbackGroupIds
 	groupIn.CreatedAt = created.CreatedAt
 	groupIn.UpdatedAt = created.UpdatedAt
