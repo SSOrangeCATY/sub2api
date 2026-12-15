@@ -92,7 +92,7 @@ export default {
           activity: 'Activity reward',
           loginDays: 'Distinct login days',
           reward: 'Balance per invitee',
-          activityHint: 'Count distinct login dates after binding (UTC+8). The inviter earns a single balance credit once the invitee has spent and reached the login target. Set the amount to 0 to disable.',
+          activityHint: 'Count distinct login dates after binding (UTC+8). The inviter earns a single balance credit once the invitee has spent paid funds and reached the login target. Gift credits are spent first and do not qualify. Set the amount to 0 to disable.',
           title: 'Affiliate (Invite Rebate)',
           description: 'Existing users invite new ones; the inviter earns a percentage rebate on the invitee’s recharges. Disabled by default.',
           enabled: 'Enable Affiliate',

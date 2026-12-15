@@ -7,6 +7,7 @@ import (
 	"math"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -244,4 +245,13 @@ func TestAdminWithdrawQuota_PropagatesRepositoryErrors(t *testing.T) {
 		_, err := svc.AdminWithdrawQuota(context.Background(), 1, 1, testAffiliateWithdrawKey)
 		require.ErrorIs(t, err, want)
 	}
+}
+
+func TestAffiliateBindingDeadlineFromRegistration(t *testing.T) {
+	registered := time.Date(2026, 12, 12, 18, 25, 36, 0, time.FixedZone("UTC+8", 8*3600))
+	summary := AffiliateSummary{RegisteredAt: registered, CreatedAt: registered.Add(70 * time.Hour)}
+	limit := registered.Add(72 * time.Hour)
+	require.Equal(t, limit, summary.bindingDeadline())
+	require.False(t, limit.After(summary.bindingDeadline()))
+	require.True(t, limit.Add(time.Nanosecond).After(summary.bindingDeadline()))
 }

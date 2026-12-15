@@ -79,7 +79,8 @@ func (r *affiliateRepository) GetAffiliateByCode(ctx context.Context, code strin
 func (r *affiliateRepository) BindInviter(ctx context.Context, userID, inviterID int64) (bool, error) {
 	var bound bool
 	err := r.withTx(ctx, func(txCtx context.Context, txClient *dbent.Client) error {
-		if _, err := ensureUserAffiliateWithClient(txCtx, txClient, userID); err != nil {
+		self, err := ensureUserAffiliateWithClient(txCtx, txClient, userID)
+		if err != nil {
 			return err
 		}
 		if _, err := ensureUserAffiliateWithClient(txCtx, txClient, inviterID); err != nil {
@@ -98,15 +99,20 @@ func (r *affiliateRepository) BindInviter(ctx context.Context, userID, inviterID
             )
             UPDATE user_affiliates SET inviter_id = $1, updated_at = NOW()
             WHERE user_id = $2 AND inviter_id IS NULL
+              AND EXISTS (SELECT 1 FROM users WHERE id=$2 AND deleted_at IS NULL
+                          AND created_at + $3 * interval '1 second' >= clock_timestamp())
               AND NOT EXISTS (SELECT 1 FROM ancestors WHERE id=$2)
               AND EXISTS (SELECT 1 FROM users WHERE id=$1 AND deleted_at IS NULL AND status='active')`,
-			inviterID, userID,
+			inviterID, userID, service.AffiliateBindingWindow.Seconds(),
 		)
 		if err != nil {
 			return fmt.Errorf("bind inviter: %w", err)
 		}
 		affected, _ := res.RowsAffected()
 		if affected == 0 {
+			if self.InviterID == nil && time.Now().After(self.RegisteredAt.Add(service.AffiliateBindingWindow)) {
+				return service.ErrAffiliateBindingExpired
+			}
 			bound = false
 			return nil
 		}
@@ -1018,7 +1024,8 @@ SELECT user_id,
        aff_frozen_quota::double precision,
        aff_history_quota::double precision,
        COALESCE((SELECT bound_at FROM affiliate_activity WHERE invitee_id=$1),created_at),
-       updated_at
+       updated_at,
+       (SELECT created_at FROM users WHERE id=$1)
 FROM user_affiliates
 WHERE user_id = $1`, userID)
 	if err != nil {
@@ -1047,6 +1054,7 @@ WHERE user_id = $1`, userID)
 		&out.AffHistoryQuota,
 		&out.CreatedAt,
 		&out.UpdatedAt,
+		&out.RegisteredAt,
 	); err != nil {
 		return nil, err
 	}

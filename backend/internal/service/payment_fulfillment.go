@@ -404,6 +404,15 @@ func validatePaymentRedeemCode(o *dbent.PaymentOrder, code *RedeemCode) error {
 	return nil
 }
 
+// Only verified order fulfillment and refund reversal can tag online principal. Order
+// bonuses are gifts and the order rebate remains separate from paid codes.
+type onlinePrincipalKey struct{}
+
+func OnlinePaymentPrincipal(ctx context.Context) float64 {
+	amount, _ := ctx.Value(onlinePrincipalKey{}).(float64)
+	return amount
+}
+
 func (s *PaymentService) doBalance(ctx context.Context, o *dbent.PaymentOrder, lease *paymentFulfillmentLease) error {
 	// Idempotency: check if redeem code already exists (from a previous partial run)
 	existing, lookupErr := s.redeemService.GetByCode(ctx, o.RechargeCode)
@@ -432,7 +441,8 @@ func (s *PaymentService) doBalance(ctx context.Context, o *dbent.PaymentOrder, l
 	case redeemActionRedeem:
 		// Code exists but unused — skip creation, proceed to redeem
 	}
-	if _, err := s.redeemService.redeemForPaymentFulfillment(ctx, o.UserID, o.RechargeCode); err != nil {
+	paymentCtx := context.WithValue(ctx, onlinePrincipalKey{}, paymentOrderAmountWithoutBonus(o))
+	if _, err := s.redeemService.redeemForPaymentFulfillment(paymentCtx, o.UserID, o.RechargeCode); err != nil {
 		return fmt.Errorf("redeem balance: %w", err)
 	}
 	if err := s.applyAffiliateRebateForOrder(ctx, o); err != nil {

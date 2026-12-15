@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/stretchr/testify/require"
 )
@@ -38,8 +39,16 @@ func TestReferralPaidActivityAndReplay(t *testing.T) {
 	require.NoError(t, sr.SetMultiple(ctx, config))
 	settings := service.NewSettingService(sr, nil)
 	aff := service.NewAffiliateService(NewAffiliateRepository(client, db), settings, nil, nil)
+	late := newWelfareFixture(t)
+	_, err := db.Exec("UPDATE users SET created_at=now()-interval '4 days' WHERE id=$1", late.uid)
+	require.NoError(t, err)
 	a, err := aff.EnsureUserAffiliate(ctx, owner.uid)
 	require.NoError(t, err)
+	require.ErrorIs(t, aff.LinkInviter(ctx, late.uid, a.AffCode), service.ErrAffiliateBindingExpired)
+	require.ErrorIs(t, aff.BindInviterByCode(ctx, late.uid, a.AffCode), service.ErrAffiliateBindingExpired)
+	lateDetail, err := aff.GetAffiliateDetail(ctx, late.uid)
+	require.NoError(t, err)
+	require.True(t, lateDetail.ServerTime.After(lateDetail.BindingDeadline))
 	b, err := aff.EnsureUserAffiliate(ctx, friend.uid)
 	require.NoError(t, err)
 	require.Error(t, aff.BindInviterByCode(ctx, friend.uid, b.AffCode))
@@ -107,6 +116,31 @@ func TestReferralPaidActivityAndReplay(t *testing.T) {
 	check(1.5)
 	spend(1)
 	check(1.5)
+	// The wallet holds 140 gift and 250 paid. Logs and free debits are not proof of paid use.
+	billing := &usageBillingRepository{db: db}
+	assertFunds := func(uid int64, paid, spent float64) {
+		t.Helper()
+		var remaining, total float64
+		require.NoError(t, db.QueryRow("SELECT paid_balance,paid_usage_total FROM users WHERE id=$1", uid).Scan(&remaining, &total))
+		require.InDelta(t, paid, remaining, 1e-9)
+		require.InDelta(t, spent, total, 1e-9)
+	}
+	assertFunds(friend.uid, 250, 0)
+	cmd := &service.UsageBillingCommand{RequestID: friend.prefix + "-free", UserID: friend.uid, APIKeyID: key, BalanceCost: 140}
+	applied, err := billing.Apply(ctx, cmd)
+	require.NoError(t, err)
+	require.True(t, applied.Applied)
+	duplicate, err := billing.Apply(ctx, cmd)
+	require.NoError(t, err)
+	require.False(t, duplicate.Applied)
+	assertFunds(friend.uid, 250, 0)
+	snapshot, err := aff.GetAffiliateDetail(ctx, owner.uid)
+	require.NoError(t, err)
+	require.False(t, snapshot.Invitees[0].Spent)
+	_, err = billing.Apply(ctx, &service.UsageBillingCommand{RequestID: friend.prefix + "-paid", UserID: friend.uid, APIKeyID: key, BalanceCost: 0.01})
+	require.NoError(t, err)
+	assertFunds(friend.uid, 249.99, 0.01)
+	check(1.5)
 	login(25)
 	check(5)
 	login(49)
@@ -144,16 +178,48 @@ func TestReferralPaidActivityAndReplay(t *testing.T) {
 			require.NoError(t, e)
 		}
 	})
+	_, err = admin.UpdateUserBalance(ctx, other.uid, 10, "add", "gift", "gift")
+	require.NoError(t, err)
+	_, err = admin.UpdateUserBalance(ctx, other.uid, 20, "add", "paid", "paid")
+	require.NoError(t, err)
+	_, err = billing.ReserveBatchImageBalance(ctx, &service.BatchImageBalanceHoldCommand{RequestID: other.prefix + "-hold", APIKeyID: otherKey, UserID: other.uid, HoldAmount: 15})
+	require.NoError(t, err)
+	assertFunds(other.uid, 20, 0)
+	_, err = billing.CaptureBatchImageBalance(ctx, &service.BatchImageBalanceHoldCommand{RequestID: other.prefix + "-capture", APIKeyID: otherKey, UserID: other.uid, HoldAmount: 15, ActualAmount: 9})
+	require.NoError(t, err)
+	assertFunds(other.uid, 20, 0)
+	check(5)
 	results := make(chan error, 4)
 	for i := range 4 {
 		go func() {
-			_, e := db.Exec("INSERT INTO usage_logs(user_id,api_key_id,account_id,model,actual_cost,request_id) VALUES($1,$2,$3,'test',1,$4)", other.uid, otherKey, account, fmt.Sprintf("%s-%d", other.prefix, i))
+			_, e := billing.Apply(ctx, &service.UsageBillingCommand{RequestID: fmt.Sprintf("%s-%d", other.prefix, i), UserID: other.uid, APIKeyID: otherKey, BalanceCost: 2})
 			results <- e
 		}()
 	}
 	for range 4 {
 		require.NoError(t, <-results)
 	}
+	assertFunds(other.uid, 13, 7)
+	// Refill free funds, then cross the boundary in one batch. Neither replay,
+	// refunds nor holds count as further paid consumption.
+	_, err = admin.UpdateUserBalance(ctx, other.uid, 3, "add", "gift", "gift")
+	require.NoError(t, err)
+	cmds := []*service.UsageBillingCommand{
+		{RequestID: other.prefix + "-batch-1", UserID: other.uid, APIKeyID: otherKey, BalanceCost: 2},
+		{RequestID: other.prefix + "-batch-2", UserID: other.uid, APIKeyID: otherKey, BalanceCost: 1.75},
+	}
+	for range 2 {
+		_, err = billing.ApplyBatch(ctx, cmds)
+		require.NoError(t, err)
+		assertFunds(other.uid, 12.25, 7.75)
+	}
+	deducted, principal, err := (&userRepository{client: client}).DeductRefundBalance(ctx, other.uid, 2)
+	require.NoError(t, err)
+	require.Equal(t, 2.0, deducted)
+	require.Equal(t, 2.0, principal)
+	assertFunds(other.uid, 10.25, 7.75)
+	require.NoError(t, users.DeductBalance(ctx, other.uid, 20))
+	assertFunds(other.uid, 0, 18)
 	check(8.5)
 	require.NoError(t, sr.Set(ctx, "affiliate_rebate_freeze_hours", "12"))
 	frozen := welfareTestCode(t, friend, receipts, service.BalanceSourcePaid, 100)
@@ -233,4 +299,40 @@ func TestFollowingAdminEditAndReload(t *testing.T) {
 	require.Equal(t, 1.38, current.RateMultiplier)
 	require.Equal(t, mode, current.AccountRateMode)
 	require.Equal(t, markup, current.AccountRateMarkup)
+}
+
+func TestReferralRegistrationWindow(t *testing.T) {
+	ctx := t.Context()
+	owner, expired, recent := newWelfareFixture(t), newWelfareFixture(t), newWelfareFixture(t)
+	client := welfareEntClient(owner)
+	repo := NewAffiliateRepository(client, owner.db)
+	tx, err := client.Tx(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback() }()
+	ctx = dbent.NewTxContext(ctx, tx)
+	_, err = tx.Client().ExecContext(ctx, `UPDATE users SET created_at=clock_timestamp() -
+          CASE WHEN id=$1 THEN interval '71 hours 59 minutes' ELSE interval '73 hours' END
+          WHERE id IN ($1,$2,$3)`, recent.uid, expired.uid, owner.uid)
+	require.NoError(t, err)
+	// A newly created affiliate profile must not restart an old account's clock.
+	now := time.Now()
+	profile, err := repo.EnsureUserAffiliate(ctx, expired.uid)
+	require.NoError(t, err)
+	require.True(t, profile.RegisteredAt.Before(now.Add(-72*time.Hour)))
+	require.True(t, profile.CreatedAt.After(now.Add(-time.Minute)))
+	linked, err := repo.BindInviter(ctx, expired.uid, owner.uid)
+	require.ErrorIs(t, err, service.ErrAffiliateBindingExpired)
+	require.False(t, linked)
+	linked, err = repo.BindInviter(ctx, recent.uid, owner.uid)
+	require.NoError(t, err)
+	require.True(t, linked)
+	// Ageing out does not remove the already-bound relationship.
+	_, err = tx.Client().ExecContext(ctx, `UPDATE users SET created_at=now()-interval '90 days' WHERE id=$1`, recent.uid)
+	require.NoError(t, err)
+	profile, err = repo.EnsureUserAffiliate(ctx, recent.uid)
+	require.NoError(t, err)
+	require.Equal(t, &owner.uid, profile.InviterID)
+	inviter, err := repo.EnsureUserAffiliate(ctx, owner.uid)
+	require.NoError(t, err)
+	require.Equal(t, 1, inviter.AffCount)
 }

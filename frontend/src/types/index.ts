@@ -158,6 +158,8 @@ export interface AffiliateInvitee {
 }
 
 export interface UserAffiliateDetail {
+  binding_deadline?: string
+  server_time?: string
   login_days?: number
   activity_reward?: number
   admin_paid_enabled?: boolean
