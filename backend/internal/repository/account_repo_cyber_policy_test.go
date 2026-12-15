@@ -59,9 +59,9 @@ func TestCyberPolicyCountSurvivesStaleAccountEdit(t *testing.T) {
 	client := dbent.NewClient(dbent.Driver(entsql.OpenDB(dialect.Postgres, db)))
 	defer func() { _ = client.Close() }()
 	mock.ExpectQuery(`(?s)SELECT.*FOR NO KEY UPDATE`).WillReturnRows(sqlmock.NewRows(openCodeGoMergeMockColumns()).
-		AddRow(false, false, false, nil, nil, nil, nil, nil, nil, false, nil, nil, nil, nil, []byte(`{"count":9}`)))
+		AddRow(false, false, false, nil, nil, nil, nil, nil, nil, false, nil, nil, nil, nil, []byte(`{"count":9}`), nil))
 	account := &service.Account{ID: 7, Extra: map[string]any{service.CyberPolicyErrorCountExtraKey: 0, "note": "edited"}}
-	extra, err := lockAndMergeAccountProbeExtra(context.Background(), client, account, nil, nil)
+	extra, err := lockAndMergeAccountProbeExtra(context.Background(), client, account, service.AccountBillingSettingsUpdate{})
 	require.NoError(t, err)
 	require.EqualValues(t, 9, extra[service.CyberPolicyErrorCountExtraKey])
 	require.Equal(t, "edited", extra["note"])
