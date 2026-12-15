@@ -95,7 +95,7 @@ func (s *SettingService) IsAffiliateEnabled(ctx context.Context) bool {
 func (s *SettingService) IsAffiliateAdminRechargeEnabled(ctx context.Context) bool {
 	value, err := s.settingRepo.GetValue(ctx, SettingKeyAffiliateAdminRechargeEnabled)
 	if err != nil {
-		return AdminRechargeRebateEnabledDefault
+		return errors.Is(err, ErrSettingNotFound) && AdminRechargeRebateEnabledDefault
 	}
 	return value == "true"
 }
@@ -1228,4 +1228,16 @@ func mergePlatformQuotaDefaults(dst, src *DefaultPlatformQuotaSetting) {
 	if src.MonthlyLimitUSD != nil {
 		dst.MonthlyLimitUSD = src.MonthlyLimitUSD
 	}
+}
+
+func affiliateActivitySettings(values map[string]string) (int, float64) {
+	days, err := strconv.Atoi(values[SettingKeyAffiliateLoginDays])
+	if err != nil || days < 1 || days > 3650 {
+		days = 7
+	}
+	amount, err := strconv.ParseFloat(values[SettingKeyAffiliateActivityReward], 64)
+	if err != nil || !(amount >= 0 && amount <= 1e8) {
+		amount = 0
+	}
+	return days, amount
 }

@@ -22166,6 +22166,7 @@ type GroupMutation struct {
 	allow_messages_dispatch                 *bool
 	allow_live                              *bool
 	force_openai_fast                       *bool
+	force_openai_ultrafast                  *bool
 	free_openai_fast                        *bool
 	require_oauth_only                      *bool
 	require_privacy_set                     *bool
@@ -22184,6 +22185,9 @@ type GroupMutation struct {
 	addprofit_min_margin                    *float64
 	profit_safety_buffer                    *float64
 	addprofit_safety_buffer                 *float64
+	account_rate_mode                       *string
+	account_rate_markup                     *float64
+	addaccount_rate_markup                  *float64
 	clearedFields                           map[string]struct{}
 	api_keys                                map[int64]struct{}
 	removedapi_keys                         map[int64]struct{}
@@ -25220,6 +25224,42 @@ func (m *GroupMutation) ResetForceOpenaiFast() {
 	m.force_openai_fast = nil
 }
 
+// SetForceOpenaiUltrafast sets the "force_openai_ultrafast" field.
+func (m *GroupMutation) SetForceOpenaiUltrafast(b bool) {
+	m.force_openai_ultrafast = &b
+}
+
+// ForceOpenaiUltrafast returns the value of the "force_openai_ultrafast" field in the mutation.
+func (m *GroupMutation) ForceOpenaiUltrafast() (r bool, exists bool) {
+	v := m.force_openai_ultrafast
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldForceOpenaiUltrafast returns the old "force_openai_ultrafast" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldForceOpenaiUltrafast(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldForceOpenaiUltrafast is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldForceOpenaiUltrafast requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldForceOpenaiUltrafast: %w", err)
+	}
+	return oldValue.ForceOpenaiUltrafast, nil
+}
+
+// ResetForceOpenaiUltrafast resets all changes to the "force_openai_ultrafast" field.
+func (m *GroupMutation) ResetForceOpenaiUltrafast() {
+	m.force_openai_ultrafast = nil
+}
+
 // SetFreeOpenaiFast sets the "free_openai_fast" field.
 func (m *GroupMutation) SetFreeOpenaiFast(b bool) {
 	m.free_openai_fast = &b
@@ -25799,6 +25839,98 @@ func (m *GroupMutation) ResetProfitSafetyBuffer() {
 	m.addprofit_safety_buffer = nil
 }
 
+// SetAccountRateMode sets the "account_rate_mode" field.
+func (m *GroupMutation) SetAccountRateMode(s string) {
+	m.account_rate_mode = &s
+}
+
+// AccountRateMode returns the value of the "account_rate_mode" field in the mutation.
+func (m *GroupMutation) AccountRateMode() (r string, exists bool) {
+	v := m.account_rate_mode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountRateMode returns the old "account_rate_mode" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldAccountRateMode(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountRateMode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountRateMode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountRateMode: %w", err)
+	}
+	return oldValue.AccountRateMode, nil
+}
+
+// ResetAccountRateMode resets all changes to the "account_rate_mode" field.
+func (m *GroupMutation) ResetAccountRateMode() {
+	m.account_rate_mode = nil
+}
+
+// SetAccountRateMarkup sets the "account_rate_markup" field.
+func (m *GroupMutation) SetAccountRateMarkup(f float64) {
+	m.account_rate_markup = &f
+	m.addaccount_rate_markup = nil
+}
+
+// AccountRateMarkup returns the value of the "account_rate_markup" field in the mutation.
+func (m *GroupMutation) AccountRateMarkup() (r float64, exists bool) {
+	v := m.account_rate_markup
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountRateMarkup returns the old "account_rate_markup" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldAccountRateMarkup(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountRateMarkup is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountRateMarkup requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountRateMarkup: %w", err)
+	}
+	return oldValue.AccountRateMarkup, nil
+}
+
+// AddAccountRateMarkup adds f to the "account_rate_markup" field.
+func (m *GroupMutation) AddAccountRateMarkup(f float64) {
+	if m.addaccount_rate_markup != nil {
+		*m.addaccount_rate_markup += f
+	} else {
+		m.addaccount_rate_markup = &f
+	}
+}
+
+// AddedAccountRateMarkup returns the value that was added to the "account_rate_markup" field in this mutation.
+func (m *GroupMutation) AddedAccountRateMarkup() (r float64, exists bool) {
+	v := m.addaccount_rate_markup
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAccountRateMarkup resets all changes to the "account_rate_markup" field.
+func (m *GroupMutation) ResetAccountRateMarkup() {
+	m.account_rate_markup = nil
+	m.addaccount_rate_markup = nil
+}
+
 // AddAPIKeyIDs adds the "api_keys" edge to the APIKey entity by ids.
 func (m *GroupMutation) AddAPIKeyIDs(ids ...int64) {
 	if m.api_keys == nil {
@@ -26157,7 +26289,7 @@ func (m *GroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GroupMutation) Fields() []string {
-	fields := make([]string, 0, 71)
+	fields := make([]string, 0, 74)
 	if m.created_at != nil {
 		fields = append(fields, group.FieldCreatedAt)
 	}
@@ -26329,6 +26461,9 @@ func (m *GroupMutation) Fields() []string {
 	if m.force_openai_fast != nil {
 		fields = append(fields, group.FieldForceOpenaiFast)
 	}
+	if m.force_openai_ultrafast != nil {
+		fields = append(fields, group.FieldForceOpenaiUltrafast)
+	}
 	if m.free_openai_fast != nil {
 		fields = append(fields, group.FieldFreeOpenaiFast)
 	}
@@ -26370,6 +26505,12 @@ func (m *GroupMutation) Fields() []string {
 	}
 	if m.profit_safety_buffer != nil {
 		fields = append(fields, group.FieldProfitSafetyBuffer)
+	}
+	if m.account_rate_mode != nil {
+		fields = append(fields, group.FieldAccountRateMode)
+	}
+	if m.account_rate_markup != nil {
+		fields = append(fields, group.FieldAccountRateMarkup)
 	}
 	return fields
 }
@@ -26493,6 +26634,8 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.AllowLive()
 	case group.FieldForceOpenaiFast:
 		return m.ForceOpenaiFast()
+	case group.FieldForceOpenaiUltrafast:
+		return m.ForceOpenaiUltrafast()
 	case group.FieldFreeOpenaiFast:
 		return m.FreeOpenaiFast()
 	case group.FieldRequireOauthOnly:
@@ -26521,6 +26664,10 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.ProfitMinMargin()
 	case group.FieldProfitSafetyBuffer:
 		return m.ProfitSafetyBuffer()
+	case group.FieldAccountRateMode:
+		return m.AccountRateMode()
+	case group.FieldAccountRateMarkup:
+		return m.AccountRateMarkup()
 	}
 	return nil, false
 }
@@ -26644,6 +26791,8 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldAllowLive(ctx)
 	case group.FieldForceOpenaiFast:
 		return m.OldForceOpenaiFast(ctx)
+	case group.FieldForceOpenaiUltrafast:
+		return m.OldForceOpenaiUltrafast(ctx)
 	case group.FieldFreeOpenaiFast:
 		return m.OldFreeOpenaiFast(ctx)
 	case group.FieldRequireOauthOnly:
@@ -26672,6 +26821,10 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldProfitMinMargin(ctx)
 	case group.FieldProfitSafetyBuffer:
 		return m.OldProfitSafetyBuffer(ctx)
+	case group.FieldAccountRateMode:
+		return m.OldAccountRateMode(ctx)
+	case group.FieldAccountRateMarkup:
+		return m.OldAccountRateMarkup(ctx)
 	}
 	return nil, fmt.Errorf("unknown Group field %s", name)
 }
@@ -27080,6 +27233,13 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetForceOpenaiFast(v)
 		return nil
+	case group.FieldForceOpenaiUltrafast:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetForceOpenaiUltrafast(v)
+		return nil
 	case group.FieldFreeOpenaiFast:
 		v, ok := value.(bool)
 		if !ok {
@@ -27178,6 +27338,20 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetProfitSafetyBuffer(v)
 		return nil
+	case group.FieldAccountRateMode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountRateMode(v)
+		return nil
+	case group.FieldAccountRateMarkup:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountRateMarkup(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Group field %s", name)
 }
@@ -27270,6 +27444,9 @@ func (m *GroupMutation) AddedFields() []string {
 	if m.addprofit_safety_buffer != nil {
 		fields = append(fields, group.FieldProfitSafetyBuffer)
 	}
+	if m.addaccount_rate_markup != nil {
+		fields = append(fields, group.FieldAccountRateMarkup)
+	}
 	return fields
 }
 
@@ -27334,6 +27511,8 @@ func (m *GroupMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedProfitMinMargin()
 	case group.FieldProfitSafetyBuffer:
 		return m.AddedProfitSafetyBuffer()
+	case group.FieldAccountRateMarkup:
+		return m.AddedAccountRateMarkup()
 	}
 	return nil, false
 }
@@ -27538,6 +27717,13 @@ func (m *GroupMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddProfitSafetyBuffer(v)
+		return nil
+	case group.FieldAccountRateMarkup:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAccountRateMarkup(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Group numeric field %s", name)
@@ -27878,6 +28064,9 @@ func (m *GroupMutation) ResetField(name string) error {
 	case group.FieldForceOpenaiFast:
 		m.ResetForceOpenaiFast()
 		return nil
+	case group.FieldForceOpenaiUltrafast:
+		m.ResetForceOpenaiUltrafast()
+		return nil
 	case group.FieldFreeOpenaiFast:
 		m.ResetFreeOpenaiFast()
 		return nil
@@ -27919,6 +28108,12 @@ func (m *GroupMutation) ResetField(name string) error {
 		return nil
 	case group.FieldProfitSafetyBuffer:
 		m.ResetProfitSafetyBuffer()
+		return nil
+	case group.FieldAccountRateMode:
+		m.ResetAccountRateMode()
+		return nil
+	case group.FieldAccountRateMarkup:
+		m.ResetAccountRateMarkup()
 		return nil
 	}
 	return fmt.Errorf("unknown Group field %s", name)

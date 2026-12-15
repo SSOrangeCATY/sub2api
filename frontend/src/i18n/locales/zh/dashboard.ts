@@ -291,6 +291,11 @@ export default {
     ccsClientSelect: {
       title: '选择客户端',
       description: '请选择您要导入到 CC-Switch 的客户端类型：',
+      transportTitle: '选择 Codex 传输方式',
+      codexHttp: 'Codex CLI (HTTP)',
+      codexHttpDesc: '使用 HTTP 流式传输',
+      codexWebSocket: 'Codex CLI (WebSocket)',
+      codexWebSocketDesc: '需要网关及所用反向代理支持 WebSocket',
       claudeCode: 'Claude Code',
       claudeCodeDesc: '导入为 Claude Code 配置',
       geminiCli: 'Gemini CLI',
@@ -382,6 +387,7 @@ export default {
     model: '模型',
     requestedModel: '请求',
     upstreamModel: '上游',
+    responseModel: '实际响应模型',
 	  sentUpstreamModel: '发往上游',
 	  upstreamResponseModel: '上游响应',
 	  upstreamModelMismatch: '上游响应模型不一致',
@@ -460,6 +466,7 @@ export default {
     original: '原始',
     billed: '计费',
     noRecords: '未找到使用记录，请尝试调整筛选条件。',
+    statsUnavailable: '用量统计暂不可用',
     failedToLoad: '加载使用记录失败',
     noDataToExport: '没有可导出的数据',
     exportSuccess: '使用数据导出成功',
@@ -524,7 +531,8 @@ export default {
       zhipu: '智谱 GLM',
       deepseek: 'DeepSeek',
       minimax: 'MiniMax',
-      opencode_go: 'OpenCode'
+      opencode_go: 'OpenCode',
+      ollama_cloud: 'Ollama Cloud'
     },
     // 检查模式（监控条目的工作方式）
     checkMode: {
@@ -760,6 +768,7 @@ export default {
     },
     table: {
       model: '模型',
+      copyModelId: '复制模型 ID {model}',
       input: '输入',
       output: '输出',
       cache: '缓存',
@@ -794,8 +803,26 @@ export default {
   },
 
   affiliate: {
+    referralCode: '推广邀请码',
+    enterCode: '输入邀请人的推广码',
+    bind: '绑定邀请人',
+    bound: '已绑定邀请人',
+    binding: '绑定中…',
+    permanence: '只能绑定一次，绑定后无法更换。',
+    selfCode: '不能使用自己的推广码。',
+    invalid: '邀请码无效或无法建立此邀请关系。',
+    paid: '好友兑换付费余额码时，你可获得 {rate}% 返利。赠送不计入。',
+    paidAdmin: '好友兑换付费余额码或由管理员付费加款时，你可获得 {rate}% 返利。赠送不计入。',
+    auto: '付费返利自动计入余额。',
+    frozen: '付费返利冻结 {hours} 小时后可转入余额。',
+    activity: '好友累计登录 {days} 天且产生消费，你可一次性获得 {amount} 余额。',
+    progress: '活跃进度',
+    spent: '已消费',
+    waiting: '待消费',
+    rewarded: '已奖励',
+    loginProgress: '登录 {count} / {days} 天',
     title: '邀请返利',
-    description: '邀请新用户注册，并将返利额度转入账户余额',
+    description: '分享邀请码或链接，好友绑定后即可参与。',
     yourCode: '我的邀请码',
     inviteLink: '邀请链接',
     copyCode: '复制邀请码',
@@ -806,7 +833,7 @@ export default {
     transferFailed: '转入余额失败',
     stats: {
       rebateRate: '我的返利比例',
-      rebateRateHint: '被邀请用户每次充值后你可获得的返利比例',
+      rebateRateHint: '符合条件的付费金额按此比例计算',
       invitedUsers: '邀请人数',
       availableQuota: '可转返利额度',
       frozenQuota: '冻结中',
@@ -828,7 +855,7 @@ export default {
         email: '邮箱',
         username: '用户名',
         rebate: '返利明细',
-        joinedAt: '注册时间'
+        joinedAt: '绑定时间'
       }
     },
     tips: {

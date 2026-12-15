@@ -227,8 +227,8 @@ func TestPurchaseInflightCompositeUsesResolvedProvider(t *testing.T) {
 			}
 			billing := newTestBillingServiceWithPrices(map[string]*ModelPricing{model: {InputPricePerToken: 0.001, OutputPricePerToken: 0.002}})
 			snap := &inflightSnapshotCacheStub{byBucket: map[string][]Account{
-				inflightBucketKey(groupID, platform):       {{ID: 11, Platform: platform, RateMultiplier: float64Ptr(0.35), Credentials: map[string]any{"model_mapping": map[string]any{"purchase-alias": model}}}},
-				inflightBucketKey(groupID, PlatformOpenAI): {{ID: 99, Platform: PlatformOpenAI, RateMultiplier: float64Ptr(9)}},
+				inflightBucketKey(groupID, platform):       {{ID: 11, Status: StatusActive, Schedulable: true, Platform: platform, RateMultiplier: float64Ptr(0.35), Credentials: map[string]any{"model_mapping": map[string]any{"purchase-alias": model}}}},
+				inflightBucketKey(groupID, PlatformOpenAI): {{ID: 99, Status: StatusActive, Schedulable: true, Platform: PlatformOpenAI, RateMultiplier: float64Ptr(9)}},
 			}}
 			repo := &inflightCountingAccountRepo{}
 			svc := &OpenAIGatewayService{cfg: base.cfg, billingService: billing, resolver: NewModelPricingResolver(nil, billing), schedulerSnapshot: NewSchedulerSnapshotService(snap, nil, repo, nil, base.cfg)}

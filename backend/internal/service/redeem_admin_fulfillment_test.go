@@ -16,7 +16,7 @@ func TestAdminFulfillmentBypassesLimitAndKeepsRedeemAffiliate(t *testing.T) {
 	userID := int64(42)
 	inviterID := int64(9001)
 	code := &RedeemCode{
-		ID: 102, Code: "ADMIN-SUCCESS", Type: RedeemTypeBalance, Value: 20, Status: StatusUnused,
+		ID: 102, BalanceSource: BalanceSourcePaid, Code: "ADMIN-SUCCESS", Type: RedeemTypeBalance, Value: 20, Status: StatusUnused,
 	}
 	redeemRepo := &paymentFulfillmentRedeemRepo{
 		paymentOrderLifecycleRedeemRepo: paymentOrderLifecycleRedeemRepo{

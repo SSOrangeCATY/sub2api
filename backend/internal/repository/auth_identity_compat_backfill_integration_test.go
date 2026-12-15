@@ -35,6 +35,10 @@ DROP TABLE IF EXISTS identity_adoption_decisions CASCADE;
 DROP TABLE IF EXISTS pending_auth_sessions CASCADE;
 DROP TABLE IF EXISTS auth_identities CASCADE;
 
+-- Recreate the pre-108 schema within this rollback-only test transaction.
+-- Migration 259 installs a trigger that depends on last_login_at.
+DROP TRIGGER IF EXISTS affiliate_login ON users;
+
 ALTER TABLE users
 	DROP COLUMN IF EXISTS signup_source,
 	DROP COLUMN IF EXISTS last_login_at,

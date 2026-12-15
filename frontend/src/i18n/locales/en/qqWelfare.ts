@@ -3,7 +3,7 @@ export default {
   sourcePaid: 'Paid',
   sourceGift: 'Gift',
   sourceUnknown: 'Historical / unclassified',
-  paidHint: 'Only explicitly paid, successfully credited balances qualify for welfare thresholds. Gifts are excluded.',
+  paidHint: 'Paid deposits and paid balance codes qualify for enabled referral and welfare programs. Gifts are excluded.',
   minPaidBalance: 'Minimum cumulative paid credit (USD, 0 for no minimum)',
   paidBalanceTotal: 'Cumulative paid credits',
   requireQQForAPI: 'Require QQ verification before API access',

@@ -185,7 +185,7 @@ func TestPurchaseInflightSearchPreservesAdditiveCost(t *testing.T) {
 					return []Account{{ID: 4, RateMultiplier: float64Ptr(0.3)}}, nil
 				},
 				accountStatsEstimate: func(ctx context.Context, accountID, groupID int64, model string, tokens UsageTokens, count int, total float64, at time.Time, long bool) *float64 {
-					return resolveAccountStatsCost(ctx, cs, billing, accountID, groupID, model, tokens, count, total, "", at, long)
+					return resolveAccountStatsCost(ctx, cs, billing, accountID, groupID, model, tokens, count, total, "", at, long, 1)
 				},
 			}
 			got, ok := d.estimate(context.Background(), key, InflightEstimateRequest{Model: "claude-sonnet-4", BodyBytes: 40, MaxTokens: 10, SearchCalls: 100})

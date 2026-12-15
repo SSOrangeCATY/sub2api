@@ -24,7 +24,7 @@ func welfareEntClient(f *welfareFixture) *dbent.Client {
 	return dbent.NewClient(dbent.Driver(entsql.OpenDB(dialect.Postgres, f.db)))
 }
 func welfareAdminService(f *welfareFixture, client *dbent.Client, receipts service.RedeemCodeRepository) service.AdminService {
-	return service.NewAdminService(nil, NewUserRepository(client, f.db), nil, nil, nil, nil, receipts, nil, nil, nil, nil, nil, nil, client, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	return service.NewAdminService(nil, NewUserRepository(client, f.db), nil, nil, nil, nil, receipts, nil, nil, nil, nil, nil, nil, client, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 }
 func welfarePaidTotal(t *testing.T, f *welfareFixture) float64 {
 	t.Helper()

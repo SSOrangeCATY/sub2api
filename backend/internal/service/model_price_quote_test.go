@@ -32,7 +32,7 @@ func TestPurchaseQuote_FollowsActualAccountCostAndDoesNotMutateCard(t *testing.T
 	require.InDelta(t, .5e-6, *p.InputPrice, 1e-15)
 	require.InDelta(t, 2e-6, *p.OutputPrice, 1e-15)
 	tokens := UsageTokens{InputTokens: 40, OutputTokens: 7, CacheReadTokens: 13}
-	actual := resolveAccountStatsCost(context.Background(), s.channels, s.billing, a.ID, g.ID, "quote-unit", tokens, 1, 999, "", time.Now(), true)
+	actual := resolveAccountStatsCost(context.Background(), s.channels, s.billing, a.ID, g.ID, "quote-unit", tokens, 1, 999, "", time.Now(), true, 1)
 	require.NotNil(t, actual)
 	require.InDelta(t, *actual*a.BillingRateMultiplier(), float64(40)**p.InputPrice+float64(7)**p.OutputPrice+float64(13)**p.CacheReadPrice, 1e-15)
 	require.Equal(t, int64(0), p.ID)
@@ -50,7 +50,7 @@ func TestPurchaseQuote_CustomIntervalsAreAbsoluteAndRequestIntervalsIgnored(t *t
 		require.Equal(t, "total", v.ContextMetric)
 		require.Nil(t, v.Pricing.Intervals[0].OutputPrice)
 		require.Nil(t, v.Pricing.Intervals[0].OutputMultiplier)
-		cost := resolveAccountStatsCost(context.Background(), s.channels, s.billing, 1, 10, "quote-unit", UsageTokens{InputTokens: 10, OutputTokens: 20}, 1, 99, "", time.Now(), true)
+		cost := resolveAccountStatsCost(context.Background(), s.channels, s.billing, 1, 10, "quote-unit", UsageTokens{InputTokens: 10, OutputTokens: 20}, 1, 99, "", time.Now(), true, 1)
 		require.NotNil(t, cost)
 		require.InDelta(t, 10**v.Pricing.Intervals[0].InputPrice, *cost, 1e-15)
 	})
@@ -75,7 +75,7 @@ func TestPurchaseQuote_CustomIntervalsAreAbsoluteAndRequestIntervalsIgnored(t *t
 		a := Account{ID: 1, Platform: PlatformAnthropic, Type: AccountTypeAPIKey}
 		v := s.accountVariant(context.Background(), g, ch, &a, "quote-unit", "quote-unit")
 		require.InDelta(t, 9e-6, *v.Pricing.InputPrice, 1e-15)
-		actual := resolveAccountStatsCost(context.Background(), s.channels, s.billing, 1, 10, "quote-unit", UsageTokens{InputTokens: 200}, 1, 99, "", time.Now(), true)
+		actual := resolveAccountStatsCost(context.Background(), s.channels, s.billing, 1, 10, "quote-unit", UsageTokens{InputTokens: 200}, 1, 99, "", time.Now(), true, 1)
 		require.NotNil(t, actual)
 		require.InDelta(t, 200**v.Pricing.InputPrice, *actual, 1e-15)
 	})
@@ -147,7 +147,7 @@ func TestPurchaseQuote_NativeSnapshotIncludesActualDeepseekPeakPolicy(t *testing
 			a := &Account{ID: 1, Platform: PlatformDeepseek, Type: AccountTypeAPIKey, RateMultiplier: testPtrFloat64(.5)}
 			v := s.accountVariant(context.Background(), &Group{ID: 10, Platform: PlatformDeepseek}, ch, a, "deepseek-flash", "deepseek-flash")
 			require.NotNil(t, v)
-			actual := resolveAccountStatsCost(context.Background(), cs, bs, 1, 10, "deepseek-flash", UsageTokens{InputTokens: 100, OutputTokens: 20}, 1, 999, "", at, true)
+			actual := resolveAccountStatsCost(context.Background(), cs, bs, 1, 10, "deepseek-flash", UsageTokens{InputTokens: 100, OutputTokens: 20}, 1, 999, "", at, true, 1)
 			require.NotNil(t, actual)
 			require.InDelta(t, *actual*.5, 100**v.Pricing.InputPrice+20**v.Pricing.OutputPrice, 1e-12)
 		})
@@ -201,7 +201,7 @@ func TestPurchaseQuote_SubscriptionLongContextMatchesProcurementExemption(t *tes
 			v := s.accountVariant(context.Background(), &Group{ID: 10, Platform: PlatformOpenAI}, ch, a, "gpt-6.1-sol", "gpt-6.1-sol")
 			require.NotNil(t, v)
 			long := accountStatsLongContextPricingEnabled(openAILongContextBillingGate(a)) && !openAISubscriptionLongContextExempt(a, &OpenAIForwardResult{UpstreamModel: "gpt-6.1-sol"})
-			actual := resolveAccountStatsCost(context.Background(), cs, bs, 1, 10, "gpt-6.1-sol", UsageTokens{InputTokens: 300000, OutputTokens: 1000}, 1, 999, "", time.Now(), long)
+			actual := resolveAccountStatsCost(context.Background(), cs, bs, 1, 10, "gpt-6.1-sol", UsageTokens{InputTokens: 300000, OutputTokens: 1000}, 1, 999, "", time.Now(), long, 1)
 			p := v.Pricing
 			if iv := FindMatchingInterval(p.Intervals, 300000); iv != nil {
 				p = &ChannelModelPricing{InputPrice: iv.InputPrice, OutputPrice: iv.OutputPrice}

@@ -310,6 +310,11 @@ func ForceOpenaiFast(v bool) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldForceOpenaiFast, v))
 }
 
+// ForceOpenaiUltrafast applies equality check predicate on the "force_openai_ultrafast" field. It's identical to ForceOpenaiUltrafastEQ.
+func ForceOpenaiUltrafast(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldForceOpenaiUltrafast, v))
+}
+
 // FreeOpenaiFast applies equality check predicate on the "free_openai_fast" field. It's identical to FreeOpenaiFastEQ.
 func FreeOpenaiFast(v bool) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldFreeOpenaiFast, v))
@@ -358,6 +363,16 @@ func ProfitMinMargin(v float64) predicate.Group {
 // ProfitSafetyBuffer applies equality check predicate on the "profit_safety_buffer" field. It's identical to ProfitSafetyBufferEQ.
 func ProfitSafetyBuffer(v float64) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldProfitSafetyBuffer, v))
+}
+
+// AccountRateMode applies equality check predicate on the "account_rate_mode" field. It's identical to AccountRateModeEQ.
+func AccountRateMode(v string) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAccountRateMode, v))
+}
+
+// AccountRateMarkup applies equality check predicate on the "account_rate_markup" field. It's identical to AccountRateMarkupEQ.
+func AccountRateMarkup(v float64) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAccountRateMarkup, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -2435,6 +2450,16 @@ func ForceOpenaiFastNEQ(v bool) predicate.Group {
 	return predicate.Group(sql.FieldNEQ(FieldForceOpenaiFast, v))
 }
 
+// ForceOpenaiUltrafastEQ applies the EQ predicate on the "force_openai_ultrafast" field.
+func ForceOpenaiUltrafastEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldForceOpenaiUltrafast, v))
+}
+
+// ForceOpenaiUltrafastNEQ applies the NEQ predicate on the "force_openai_ultrafast" field.
+func ForceOpenaiUltrafastNEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldForceOpenaiUltrafast, v))
+}
+
 // FreeOpenaiFastEQ applies the EQ predicate on the "free_openai_fast" field.
 func FreeOpenaiFastEQ(v bool) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldFreeOpenaiFast, v))
@@ -2788,6 +2813,111 @@ func ProfitSafetyBufferLT(v float64) predicate.Group {
 // ProfitSafetyBufferLTE applies the LTE predicate on the "profit_safety_buffer" field.
 func ProfitSafetyBufferLTE(v float64) predicate.Group {
 	return predicate.Group(sql.FieldLTE(FieldProfitSafetyBuffer, v))
+}
+
+// AccountRateModeEQ applies the EQ predicate on the "account_rate_mode" field.
+func AccountRateModeEQ(v string) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAccountRateMode, v))
+}
+
+// AccountRateModeNEQ applies the NEQ predicate on the "account_rate_mode" field.
+func AccountRateModeNEQ(v string) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldAccountRateMode, v))
+}
+
+// AccountRateModeIn applies the In predicate on the "account_rate_mode" field.
+func AccountRateModeIn(vs ...string) predicate.Group {
+	return predicate.Group(sql.FieldIn(FieldAccountRateMode, vs...))
+}
+
+// AccountRateModeNotIn applies the NotIn predicate on the "account_rate_mode" field.
+func AccountRateModeNotIn(vs ...string) predicate.Group {
+	return predicate.Group(sql.FieldNotIn(FieldAccountRateMode, vs...))
+}
+
+// AccountRateModeGT applies the GT predicate on the "account_rate_mode" field.
+func AccountRateModeGT(v string) predicate.Group {
+	return predicate.Group(sql.FieldGT(FieldAccountRateMode, v))
+}
+
+// AccountRateModeGTE applies the GTE predicate on the "account_rate_mode" field.
+func AccountRateModeGTE(v string) predicate.Group {
+	return predicate.Group(sql.FieldGTE(FieldAccountRateMode, v))
+}
+
+// AccountRateModeLT applies the LT predicate on the "account_rate_mode" field.
+func AccountRateModeLT(v string) predicate.Group {
+	return predicate.Group(sql.FieldLT(FieldAccountRateMode, v))
+}
+
+// AccountRateModeLTE applies the LTE predicate on the "account_rate_mode" field.
+func AccountRateModeLTE(v string) predicate.Group {
+	return predicate.Group(sql.FieldLTE(FieldAccountRateMode, v))
+}
+
+// AccountRateModeContains applies the Contains predicate on the "account_rate_mode" field.
+func AccountRateModeContains(v string) predicate.Group {
+	return predicate.Group(sql.FieldContains(FieldAccountRateMode, v))
+}
+
+// AccountRateModeHasPrefix applies the HasPrefix predicate on the "account_rate_mode" field.
+func AccountRateModeHasPrefix(v string) predicate.Group {
+	return predicate.Group(sql.FieldHasPrefix(FieldAccountRateMode, v))
+}
+
+// AccountRateModeHasSuffix applies the HasSuffix predicate on the "account_rate_mode" field.
+func AccountRateModeHasSuffix(v string) predicate.Group {
+	return predicate.Group(sql.FieldHasSuffix(FieldAccountRateMode, v))
+}
+
+// AccountRateModeEqualFold applies the EqualFold predicate on the "account_rate_mode" field.
+func AccountRateModeEqualFold(v string) predicate.Group {
+	return predicate.Group(sql.FieldEqualFold(FieldAccountRateMode, v))
+}
+
+// AccountRateModeContainsFold applies the ContainsFold predicate on the "account_rate_mode" field.
+func AccountRateModeContainsFold(v string) predicate.Group {
+	return predicate.Group(sql.FieldContainsFold(FieldAccountRateMode, v))
+}
+
+// AccountRateMarkupEQ applies the EQ predicate on the "account_rate_markup" field.
+func AccountRateMarkupEQ(v float64) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAccountRateMarkup, v))
+}
+
+// AccountRateMarkupNEQ applies the NEQ predicate on the "account_rate_markup" field.
+func AccountRateMarkupNEQ(v float64) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldAccountRateMarkup, v))
+}
+
+// AccountRateMarkupIn applies the In predicate on the "account_rate_markup" field.
+func AccountRateMarkupIn(vs ...float64) predicate.Group {
+	return predicate.Group(sql.FieldIn(FieldAccountRateMarkup, vs...))
+}
+
+// AccountRateMarkupNotIn applies the NotIn predicate on the "account_rate_markup" field.
+func AccountRateMarkupNotIn(vs ...float64) predicate.Group {
+	return predicate.Group(sql.FieldNotIn(FieldAccountRateMarkup, vs...))
+}
+
+// AccountRateMarkupGT applies the GT predicate on the "account_rate_markup" field.
+func AccountRateMarkupGT(v float64) predicate.Group {
+	return predicate.Group(sql.FieldGT(FieldAccountRateMarkup, v))
+}
+
+// AccountRateMarkupGTE applies the GTE predicate on the "account_rate_markup" field.
+func AccountRateMarkupGTE(v float64) predicate.Group {
+	return predicate.Group(sql.FieldGTE(FieldAccountRateMarkup, v))
+}
+
+// AccountRateMarkupLT applies the LT predicate on the "account_rate_markup" field.
+func AccountRateMarkupLT(v float64) predicate.Group {
+	return predicate.Group(sql.FieldLT(FieldAccountRateMarkup, v))
+}
+
+// AccountRateMarkupLTE applies the LTE predicate on the "account_rate_markup" field.
+func AccountRateMarkupLTE(v float64) predicate.Group {
+	return predicate.Group(sql.FieldLTE(FieldAccountRateMarkup, v))
 }
 
 // HasAPIKeys applies the HasEdge predicate on the "api_keys" edge.
