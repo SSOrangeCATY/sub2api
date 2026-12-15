@@ -375,7 +375,7 @@ func newOAuthEmailAffiliateRepoStub(codeOwners map[string]int64) *oauthEmailAffi
 
 func (r *oauthEmailAffiliateRepoStub) EnsureUserAffiliate(_ context.Context, userID int64) (*service.AffiliateSummary, error) {
 	r.ensureUserIDs = append(r.ensureUserIDs, userID)
-	return &service.AffiliateSummary{UserID: userID, AffCode: "SELF"}, nil
+	return &service.AffiliateSummary{UserID: userID, AffCode: "SELF", RegisteredAt: time.Now()}, nil
 }
 
 func (r *oauthEmailAffiliateRepoStub) GetAffiliateByCode(_ context.Context, code string) (*service.AffiliateSummary, error) {
