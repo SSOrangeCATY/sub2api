@@ -726,7 +726,7 @@ func newVideoRouteHarness(t *testing.T, bridgeEnabled bool, groupPlatform string
 	cfg.Gateway.CodexVideoReadBridgeEnabled = bridgeEnabled
 	cfg.Security.URLAllowlist.AllowInsecureHTTP = true
 
-	apiKeyService := service.NewAPIKeyService(apiKeyRepo, nil, groupRepo, nil, rateRepo, nil, cfg)
+	apiKeyService := service.NewAPIKeyService(apiKeyRepo, &keyBillingRouteUserRepo{}, groupRepo, nil, rateRepo, nil, cfg)
 	billingService := service.NewBillingService(cfg, nil)
 	var opt videoRouteOptions
 	if len(opts) > 0 {
