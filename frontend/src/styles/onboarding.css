@@ -226,3 +226,38 @@
 .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: var(--ef-panel) !important; }
 .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: var(--ef-panel) !important; }
 .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--ef-panel) !important; }
+
+/* Keep tour controls reachable on small phones and landscape screens. */
+.driver-popover.theme-tour-popover {
+  min-width: 0 !important;
+  box-sizing: border-box;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+.driver-popover.theme-tour-popover:not([style*="display: none"]) { display: flex !important; }
+.theme-tour-popover .driver-popover-description {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.theme-tour-popover .driver-popover-footer,
+.theme-tour-popover .footer-right {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  flex-shrink: 0;
+}
+.theme-tour-popover .footer-right { margin-inline-start: auto; justify-content: end; }
+@media (max-width: 640px), (pointer: coarse) {
+  .theme-tour-popover .footer-shortcuts { display: none !important; }
+  .theme-tour-popover .driver-popover-title { padding: 18px 48px 10px 16px !important; }
+  .theme-tour-popover .driver-popover-title-text { padding-right: 0 !important; }
+  .theme-tour-popover .driver-popover-description { padding: 0 16px 16px !important; }
+  .theme-tour-popover .driver-popover-footer { padding: 10px 16px !important; }
+  .theme-tour-popover .driver-popover-close-btn {
+    top: 8px !important; right: 6px !important; width: 40px !important; height: 40px !important;
+  }
+  .theme-tour-popover .footer-right button {
+    white-space: normal !important; padding-inline: 10px !important; min-height: 44px;
+  }
+}

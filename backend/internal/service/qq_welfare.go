@@ -17,8 +17,8 @@ import (
 )
 
 var (
-	ErrWelfareUnverified     = infraerrors.Forbidden("WELFARE_UNVERIFIED", "请先在网站个人资料中生成认证码，再在指定 QQ 群 @机器人 发送：认证 认证码")
-	ErrWelfareGroup          = infraerrors.Forbidden("WELFARE_GROUP_REQUIRED", "福利中心仅限已配置的 QQ 群，请在指定群内 @机器人 使用。")
+	ErrWelfareUnverified     = infraerrors.Forbidden("WELFARE_UNVERIFIED", "请先在网站个人资料中生成认证码，再在指定 QQ 群发送：认证 认证码")
+	ErrWelfareGroup          = infraerrors.Forbidden("WELFARE_GROUP_REQUIRED", "福利中心仅限已配置的 QQ 群，请在指定群内使用。")
 	ErrWelfareUnavailable    = infraerrors.Conflict("WELFARE_UNAVAILABLE", "福利中心未启用或认证群尚未配置。")
 	ErrWelfareAlreadyClaimed = infraerrors.Conflict("WELFARE_ALREADY_CLAIMED", "该网站账号已领取过此兑换码。")
 	ErrWelfareSoldOut        = infraerrors.Conflict("WELFARE_SOLD_OUT", "商品或兑换码已下架、到期或领完。")
@@ -333,4 +333,12 @@ func (s *QQWelfareService) event(ctx context.Context, e QQWelfareEvent) (*QQWelf
 	default:
 		return nil, infraerrors.BadRequest("WELFARE_INVALID_ACTION", "未知福利命令。")
 	}
+}
+
+func (s *QQWelfareService) ChatGroup(ctx context.Context) (string, error) {
+	cfg, err := s.repo.Config(ctx)
+	if err != nil {
+		return "", err
+	}
+	return cfg.GroupOpenID, nil
 }

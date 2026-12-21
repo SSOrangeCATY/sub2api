@@ -42,9 +42,9 @@
   /* type. Endfield pairs a wide, geometric Latin face (labels, figures, often
      upper case) with a plain Chinese sans in several weights. Saira stands in
      for the Latin side: its width axis goes up to 125%. */
-  --ef-font-ui: 'Saira Variable', 'Saira', 'Noto Sans SC Variable', 'Noto Sans SC', sans-serif;
+  --ef-font-ui: 'Saira Variable', 'Saira', 'Noto Sans SC Variable', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   /* what people read: the same Chinese sans, lighter and with more leading */
-  --ef-font-text: 'Noto Sans SC Variable', 'Noto Sans SC', sans-serif;
+  --ef-font-text: 'Noto Sans SC Variable', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   /* code only */
   --ef-font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Consolas, monospace;
   /* how wide the Latin face is set: fields a little wide, labels and the

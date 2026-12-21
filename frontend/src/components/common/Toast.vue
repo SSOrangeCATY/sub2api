@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <div
-      class="pointer-events-none fixed right-4 top-4 z-[9999] space-y-3"
+      class="pt-toasts pointer-events-none fixed right-4 top-4 z-[9999] space-y-3"
       aria-live="polite"
       aria-atomic="true"
     >
@@ -16,11 +16,12 @@
         <div
           v-for="toast in toasts"
           :key="toast.id"
+          :data-kind="toast.type"
           :class="[
-            'pointer-events-auto min-w-[320px] max-w-md overflow-hidden rounded-lg shadow-lg',
+            'pointer-events-auto w-full max-w-md overflow-hidden rounded-lg shadow-lg',
             'bg-white dark:bg-dark-800',
             'border-l-4',
-            getBorderColor(toast.type)
+            'pt-toast'
           ]"
         >
           <div class="p-4">
@@ -30,7 +31,7 @@
                 <Icon
                   :name="getToastIconName(toast.type)"
                   size="md"
-                  :class="getIconColor(toast.type)"
+                  class="pt-toast-icon"
                   aria-hidden="true"
                 />
               </div>
@@ -66,7 +67,7 @@
           <!-- Progress bar -->
           <div v-if="toast.duration" class="h-1 bg-gray-100 dark:bg-dark-700">
             <div
-              :class="['h-full toast-progress', getProgressBarColor(toast.type)]"
+              class="h-full toast-progress"
               :style="{ animationDuration: `${toast.duration}ms` }"
             ></div>
           </div>
@@ -99,43 +100,22 @@ const getToastIconName = (type: string): 'checkCircle' | 'xCircle' | 'exclamatio
   }
 }
 
-const getIconColor = (type: string): string => {
-  const colors: Record<string, string> = {
-    success: 'text-green-500',
-    error: 'text-red-500',
-    warning: 'text-yellow-500',
-    info: 'text-blue-500'
-  }
-  return colors[type] || colors.info
-}
-
-const getBorderColor = (type: string): string => {
-  const colors: Record<string, string> = {
-    success: 'border-green-500',
-    error: 'border-red-500',
-    warning: 'border-yellow-500',
-    info: 'border-blue-500'
-  }
-  return colors[type] || colors.info
-}
-
-const getProgressBarColor = (type: string): string => {
-  const colors: Record<string, string> = {
-    success: 'bg-green-500',
-    error: 'bg-red-500',
-    warning: 'bg-yellow-500',
-    info: 'bg-blue-500'
-  }
-  return colors[type] || colors.info
-}
-
 const removeToast = (id: string) => {
   appStore.hideToast(id)
 }
 </script>
 
 <style scoped>
+.pt-toasts { width: min(26rem, calc(100vw - 2rem)); top: max(1rem, env(safe-area-inset-top)); }
+.pt-toast { --accent: var(--ef-ink); border-color: var(--accent); background: var(--ef-panel); box-shadow: 0 6px 26px #0003; overflow-wrap: anywhere; }
+.pt-toast[data-kind="success"] .toast-progress, .pt-toast[data-kind="warning"] .toast-progress { background: var(--ef-signal); }
+.pt-toast[data-kind="error"] { --accent: var(--ef-danger); }
+
+.pt-toast-icon { color: var(--accent); }
+.pt-toast button { display: grid; place-items: center; min-width: 36px; min-height: 36px; margin: -8px; }
+@media(prefers-reduced-motion: reduce) { .toast-progress { animation: none !important; } }
 .toast-progress {
+  background: var(--accent);
   width: 100%;
   animation-name: toast-progress-shrink;
   animation-timing-function: linear;

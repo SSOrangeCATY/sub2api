@@ -187,7 +187,7 @@ func TestMonitorGroupBillingBypassesCachedTargetDefault(t *testing.T) {
 			t.Fatal("fallback must bypass cached target default")
 			return 0
 		}}
-		text, _ := d.rates(context.Background(), key)
+		text, _ := d.rates(context.Background(), key, time.Now())
 		require.Equal(t, rate, text)
 	}
 	require.Equal(t, 1, repo.calls)

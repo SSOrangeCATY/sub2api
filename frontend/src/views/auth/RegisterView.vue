@@ -1,5 +1,5 @@
 <template>
-  <AuthLayout>
+  <AuthLayout class="pt-register">
     <div class="space-y-6">
       <!-- Title -->
       <div class="text-center">

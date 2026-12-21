@@ -138,7 +138,7 @@
         </table>
       </div>
     </div>
-    <div v-else class="flex h-48 items-center justify-center text-sm text-gray-500 dark:text-gray-400">
+    <div v-else class="pt-chart-empty">
       {{ t('admin.dashboard.noDataAvailable') }}
     </div>
   </div>

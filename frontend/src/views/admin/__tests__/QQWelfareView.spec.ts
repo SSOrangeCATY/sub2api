@@ -8,7 +8,7 @@ vi.mock('@/composables/useClipboard', () => ({ useClipboard: () => ({ copyToClip
 const initial = {config:{enabled:true,require_qq_for_api:false,group_number:'487375322',group_open_id:'group',last_bot_seen_at:null},products:[{id:1,version:3,title:'Reward',points_cost:1,balance_value:1,stock:9,enabled:true,expires_at:null}],coupons:[],orders:[],verified_accounts:2}
 describe('QQ welfare administration', () => {
  beforeEach(() => { vi.clearAllMocks(); api.admin.mockResolvedValue(structuredClone(initial)); api.product.mockResolvedValue({}) })
- const render = () => mount(QQWelfareView,{global:{stubs:{AppLayout:{template:'<div><slot /></div>'}}}})
+ const render = () => mount(QQWelfareView,{global:{stubs:{QQChatPanel:true,AppLayout:{template:'<div><slot /></div>'}}}})
  it('starts new products unpublished and retains the form on rejected stale inventory',async()=>{
   const wrapper=render(); await flushPromises()
   await wrapper.findAll('button').find(b=>b.text()==='qqWelfare.newProduct')!.trigger('click')
@@ -48,11 +48,23 @@ describe('QQ welfare administration', () => {
   expect(api.coupon).toHaveBeenCalledWith(expect.objectContaining({id:2,min_paid_balance:25}))
   await wrapper.findAll('button').find(b=>b.text()==='qqWelfare.claimDetails')!.trigger('click');await flushPromises()
   expect(api.couponClaims).toHaveBeenLastCalledWith(2,1)
-  expect(wrapper.get('[aria-label="coupon claims"]').text()).toContain('Alice')
-  expect(wrapper.get('[aria-label="coupon claims"]').text()).toContain('alice@example.test')
+  expect(wrapper.get('[aria-label="qqWelfare.claimDetails"]').text()).toContain('Alice')
+  expect(wrapper.get('[aria-label="qqWelfare.claimDetails"]').text()).toContain('alice@example.test')
   await wrapper.findAll('button').find(b=>b.text()==='qqWelfare.next')!.trigger('click');await flushPromises()
   expect(api.couponClaims).toHaveBeenLastCalledWith(2,2)
   wrapper.unmount()
  })
 
+ it('filters the current tab and blocks group codes for an unsaved group',async()=>{
+  const wrapper=render();await flushPromises()
+  await wrapper.get('input[type=search]').setValue('missing')
+  expect(wrapper.text()).toContain('qqWelfare.noMatch')
+  await wrapper.get('#welfare-tab-products').trigger('keydown', {key:'End'})
+  expect(wrapper.get('#welfare-tab-orders').attributes('aria-selected')).toBe('true')
+  expect((wrapper.get('input[type=search]').element as HTMLInputElement).value).toBe('')
+  await wrapper.get('input[inputmode=numeric]').setValue('55555')
+  expect(wrapper.text()).toContain('qqWelfare.saveGroup')
+  expect(wrapper.findAll('button').find(b=>b.text()==='qqWelfare.bindGroup')!.attributes('disabled')).toBeDefined()
+  wrapper.unmount()
+ })
 })

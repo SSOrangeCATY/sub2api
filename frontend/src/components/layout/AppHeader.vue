@@ -5,13 +5,15 @@
       <div class="flex shrink-0 items-center gap-2 sm:gap-4">
         <button
           @click="toggleMobileSidebar"
-          class="btn-ghost btn-icon lg:hidden"
+          aria-controls="workspace-navigation"
+          :aria-expanded="appStore.mobileOpen"
+          class="btn btn-ghost btn-icon lg:hidden"
           :aria-label="t('common.toggleMenu')"
         >
           <Icon name="menu" size="md" />
         </button>
 
-        <div class="hidden lg:block">
+        <div class="hidden md:block">
           <h1 class="text-lg font-semibold text-gray-900 dark:text-white">
             {{ pageTitle }}
           </h1>
@@ -30,6 +32,8 @@
         <a
           v-if="docUrl"
           :href="docUrl"
+          :aria-label="t('nav.docs')"
+          :title="t('nav.docs')"
           target="_blank"
           rel="noopener noreferrer"
           class="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-dark-400 dark:hover:bg-dark-800 dark:hover:text-white sm:flex"
@@ -104,13 +108,14 @@
         </div>
 
         <!-- User Dropdown -->
-        <div v-if="user" class="relative" ref="dropdownRef">
+        <div v-if="user" class="relative" ref="dropdownRef" @keydown.esc="dismissDropdown">
           <button
             @click="toggleDropdown"
+            :aria-expanded="dropdownOpen"
             class="flex items-center gap-2 rounded-xl p-1.5 transition-colors hover:bg-gray-100 dark:hover:bg-dark-800"
             :aria-label="t('common.userMenu')"
           >
-            <div class="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 text-sm font-medium text-white shadow-sm">
+            <div class="pt-header-avatar flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 text-sm font-medium text-white shadow-sm">
               <img
                 v-if="avatarUrl"
                 :src="avatarUrl"
@@ -294,20 +299,6 @@ const showOnboardingButton = computed(() => {
   return !authStore.isSimpleMode && user.value?.role === 'admin'
 })
 
-const userInitials = computed(() => {
-  if (!user.value) return ''
-  // Prefer username, fallback to email
-  if (user.value.username) {
-    return user.value.username.substring(0, 2).toUpperCase()
-  }
-  if (user.value.email) {
-    // Get the part before @ and take first 2 chars
-    const localPart = user.value.email.split('@')[0]
-    return localPart.substring(0, 2).toUpperCase()
-  }
-  return ''
-})
-
 const displayName = computed(() => {
   if (!user.value) return ''
   return user.value.username || user.value.email?.split('@')[0] || ''
@@ -347,6 +338,17 @@ const pageDescription = computed(() => {
 
 function toggleMobileSidebar() {
   appStore.toggleMobileSidebar()
+}
+
+const userInitials = computed(() => {
+  const name = displayName.value.trim()
+  return /^[a-z0-9]/i.test(name) ? name.slice(0, 2).toUpperCase() : Array.from(name)[0] ?? ''
+})
+
+function dismissDropdown() {
+  if (!dropdownOpen.value) return
+  closeDropdown()
+  dropdownRef.value?.querySelector('button')?.focus()
 }
 
 function toggleDropdown() {

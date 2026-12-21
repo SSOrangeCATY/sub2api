@@ -1,53 +1,140 @@
 <template>
-  <section class="welfare-panel" aria-labelledby="qq-welfare-title">
-    <div class="welfare-section-head"><div><span class="welfare-eyebrow">// QQ VERIFICATION</span><h2 id="qq-welfare-title">{{ t('qqWelfare.bindingTitle') }}</h2></div><span v-if="status" class="welfare-tag">{{ t(status.verified ? 'qqWelfare.verified' : 'qqWelfare.notVerified') }}</span></div>
-    <p>{{ t('qqWelfare.bindingDescription') }}</p><p v-if="status?.require_qq_for_api" class="welfare-notice">{{ t('qqWelfare.requireQQForAPI') }}</p>
+  <section class="welfare-panel welfare-verification" aria-labelledby="qq-welfare-title">
+    <div class="welfare-section-head">
+      <h2 id="qq-welfare-title">{{ t('qqWelfare.bindingTitle') }}</h2>
+      <span v-if="status" class="welfare-tag" :class="{ 'is-current': status.verified }">
+        {{ t(status.verified ? 'qqWelfare.verified' : 'qqWelfare.notVerified') }}
+      </span>
+    </div>
+    <p v-if="status?.require_qq_for_api" class="welfare-notice">{{ t('qqWelfare.requireQQForAPI') }}</p>
     <p v-if="error" role="alert" class="welfare-notice">{{ error }}</p>
-    <p v-if="loading" aria-live="polite">{{ t('qqWelfare.loading') }}</p>
+    <p v-if="loading" role="status">{{ t('qqWelfare.loading') }}</p>
     <template v-else-if="status">
       <p v-if="status.verified">{{ t('qqWelfare.bindingDone') }}</p>
       <p v-else-if="!status.ready" class="welfare-notice">{{ t('qqWelfare.unavailable') }}</p>
       <template v-else>
-        <p>{{ t('qqWelfare.generateHint') }}</p>
-        <div v-if="code" class="welfare-code-box"><p>{{ t('qqWelfare.verifyHint', {group: status.group_number}) }}</p><code>{{ command }}</code><p>{{ t('qqWelfare.codeExpires') }}</p><button class="ef-btn" type="button" @click="copyToClipboard(command)">{{ t('qqWelfare.copy') }}</button></div>
-        <p v-if="expired" role="status">{{ t('qqWelfare.expired') }}</p>
-        <button class="ef-btn go" type="button" :disabled="busy || !!code" @click="generate">{{ t('qqWelfare.generate') }}</button>
+        <p>{{ t('qqWelfare.bindingDescription') }}</p>
+        <ol class="welfare-steps">
+          <li>
+            {{ t('qqWelfare.join') }}
+            <button
+              class="welfare-copy"
+              type="button"
+              :aria-label="t('qqWelfare.copyGroup', { group: status.group_number })"
+              @click="copyToClipboard(status.group_number)"
+            >
+              {{ status.group_number }}
+              <Icon name="copy" size="sm" aria-hidden="true" />
+            </button>
+          </li>
+          <li>
+            {{ t('qqWelfare.generateHint') }}
+            <button v-if="!code" class="ef-btn go" type="button" :disabled="busy" @click="generate">
+              {{ t('qqWelfare.generate') }}
+            </button>
+            <p v-if="expired" role="status">{{ t('qqWelfare.expired') }}</p>
+          </li>
+          <li>
+            {{ t('qqWelfare.sendCommand') }}
+            <div v-if="code" class="welfare-code-box">
+              <code>{{ command }}</code>
+              <div class="welfare-actions">
+                <button class="ef-btn go" type="button" @click="copyToClipboard(command)">
+                  {{ t('qqWelfare.copy') }}
+                </button>
+                <span role="timer">{{ t('qqWelfare.remaining', { time: countdown }) }}</span>
+              </div>
+            </div>
+          </li>
+        </ol>
       </template>
     </template>
-    <button class="ef-btn" type="button" :disabled="loading || busy" @click="load()">{{ t('qqWelfare.refresh') }}</button>
+    <button class="ef-btn" type="button" :disabled="loading || busy" @click="load()">
+      {{ t('qqWelfare.refresh') }}
+    </button>
   </section>
 </template>
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Icon from '@/components/icons/Icon.vue'
 import { qqWelfare, type WelfareBinding } from '@/api/qqWelfare'
 import { useClipboard } from '@/composables/useClipboard'
+import { useWelfareCode } from '@/composables/useWelfareCode'
 import { extractApiErrorMessage } from '@/utils/apiError'
 import '@/styles/endfield/qq-welfare.css'
+
+const props = defineProps<{ initialBinding?: WelfareBinding }>()
 const { t } = useI18n()
 const emit = defineEmits<{ verified: [] }>()
 const { copyToClipboard } = useClipboard()
-const status = ref<WelfareBinding | null>(null)
-const loading = ref(true), busy = ref(false), error = ref(''), code = ref(''), expired = ref(false)
+const { code, countdown, expired, clear, start } = useWelfareCode()
+const status = ref<WelfareBinding | null>(props.initialBinding ?? null)
+const loading = ref(false),
+  busy = ref(false),
+  error = ref('')
 const command = computed(() => `${t('qqWelfare.verifyCommand')} ${code.value}`)
-let deadline = 0, interval: ReturnType<typeof setInterval> | undefined
+let polling = false,
+  interval: ReturnType<typeof setInterval> | undefined
+let revision = 0
+
+function update(next: WelfareBinding) {
+  revision++
+  if (!next.ready || next.verified || status.value?.group_number !== next.group_number) clear()
+  status.value = next
+  if (next.verified && next.ready) emit('verified')
+}
+
+watch(
+  () => props.initialBinding,
+  (value) => {
+    if (value) update(value)
+  }
+)
+
 async function load(silent = false) {
-  if (!silent) loading.value = true
-  error.value = ''
-  try { status.value = await qqWelfare.binding(); if (status.value.verified) { code.value = ''; emit('verified') } }
-  catch (err) { error.value = extractApiErrorMessage(err) || t('qqWelfare.failure') }
-  finally { loading.value = false }
+  if (polling || busy.value) return
+  const current = revision
+  polling = true
+  loading.value = !silent
+  try {
+    const result = await qqWelfare.binding()
+    if (current === revision) {
+      error.value = ''
+      update(result)
+    }
+  } catch (err) {
+    if (current === revision) error.value = extractApiErrorMessage(err) || t('qqWelfare.failure')
+  } finally {
+    polling = false
+    loading.value = false
+  }
 }
+
 async function generate() {
-  busy.value = true; error.value = ''
-  try { const data = await qqWelfare.bindingCode(); code.value = data.code; deadline = Date.now() + data.expires_in * 1000; expired.value = false }
-  catch (err) { error.value = extractApiErrorMessage(err) || t('qqWelfare.failure') }
-  finally { busy.value = false }
+  if (busy.value || code.value) return
+  const group = status.value?.group_number
+  busy.value = true
+  error.value = ''
+  try {
+    const result = await qqWelfare.bindingCode()
+    if (status.value?.ready && !status.value.verified && status.value.group_number === group) start(result)
+  } catch (err) {
+    error.value = extractApiErrorMessage(err) || t('qqWelfare.failure')
+  } finally {
+    busy.value = false
+  }
 }
-onMounted(() => { void load(); interval = setInterval(() => {
-  if (!code.value) return
-  if (Date.now() >= deadline) { code.value = ''; expired.value = true; return }
-  if (!document.hidden && !loading.value) void load(true)
-}, 5000) })
-onUnmounted(() => { clearInterval(interval) })
+
+onMounted(() => {
+  if (!status.value) void load()
+  interval = setInterval(() => {
+    if (code.value && !document.hidden) void load(true)
+  }, 5000)
+})
+onUnmounted(() => {
+  revision++
+  status.value = null
+  clearInterval(interval)
+})
 </script>

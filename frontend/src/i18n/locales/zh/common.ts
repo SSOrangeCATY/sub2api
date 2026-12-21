@@ -52,6 +52,8 @@ export default {
     close: '关闭',
     toggleMenu: '切换菜单',
     userMenu: '用户菜单',
+    missingPage: '链接可能已失效，请核对地址或返回首页。',
+    returnHome: '返回首页',
     pageNotFound: '页面不存在',
     enabled: '已启用',
     disabled: '已禁用',

@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import WelfareView from '../WelfareView.vue'
 const api = vi.hoisted(() => ({ binding: vi.fn(), center: vi.fn(), action: vi.fn() }))
 const auth = vi.hoisted(() => ({ user: { id: 7 }, refreshUser: vi.fn() }))
+vi.mock('@/composables/useClipboard', () => ({ useClipboard: () => ({ copyToClipboard: vi.fn() }) }))
 vi.mock('@/api/qqWelfare', () => ({ qqWelfare: api }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }))
 vi.mock('vue-i18n', async (importOriginal) => ({ ...await importOriginal<typeof import('vue-i18n')>(), useI18n: () => ({ t: (key: string) => key, locale: ref('zh-CN') }) }))
@@ -161,6 +162,37 @@ describe('Website welfare center', () => {
     expect(wrapper.findAll('button').some(b => b.text() === 'qqWelfare.exchange')).toBe(false)
     expect(api.action).toHaveBeenCalledWith('exchange', expect.any(String), '', 1, 1)
     expect(api.action).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+  it('filters unavailable rewards and explains why each is blocked', async () => {
+    const reward = snapshot.products[0]
+    api.center.mockResolvedValue({ snapshot: { ...snapshot, products: [
+      reward, { ...reward, id: 2, points_cost: 10 }, { ...reward, id: 3, stock: 0 },
+      { ...reward, id: 4, expires_at: '2020-01-01T00:00:00Z' }
+    ] } })
+    const wrapper = render(); await flushPromises()
+    expect(wrapper.text()).toContain('qqWelfare.shortBy')
+    expect(wrapper.text()).toContain('qqWelfare.soldOut')
+    expect(wrapper.text()).toContain('qqWelfare.ended')
+    expect(wrapper.findAll('.welfare-reward-row button:disabled')).toHaveLength(3)
+    await wrapper.get('.welfare-filter input').setValue(true)
+    expect(wrapper.findAll('.welfare-reward-row')).toHaveLength(1)
+    wrapper.unmount()
+  })
+  it('keeps invalid codes local and searches all receipts including collapsed ones', async () => {
+    const orders = Array.from({ length: 8 }, (_, id) => ({
+      id: 'order-' + id, title: 'Gift ' + id, points_cost: 0, balance_value: 1, created_at: '2026-11-02T02:00:00Z'
+    }))
+    api.center.mockResolvedValue({ snapshot: { ...snapshot, orders } })
+    const wrapper = render(); await flushPromises()
+    await wrapper.get('#welfare-code').setValue('wrong code')
+    await wrapper.get('form').trigger('submit')
+    expect(api.action).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('qqWelfare.codeFormat')
+    expect(wrapper.findAll('.welfare-order-row')).toHaveLength(5)
+    await wrapper.get('input[type=search]').setValue('ORDER-7')
+    expect(wrapper.findAll('.welfare-order-row')).toHaveLength(1)
+    expect(wrapper.text()).toContain('Gift 7')
     wrapper.unmount()
   })
 })

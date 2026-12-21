@@ -25,4 +25,31 @@ describe('QQ account verification',()=>{
   expect(wrapper.text()).not.toContain('PRIVATE_VERIFICATION')
   expect(wrapper.text()).toContain('qqWelfare.bindingDone');wrapper.unmount()
  })
+ it('uses the parent binding and clears expired commands', async () => {
+  vi.useFakeTimers()
+  api.bindingCode.mockResolvedValue({code:'PRIVATE', expires_in:2})
+  const wrapper=mount(ProfileQQWelfareCard,{props:{initialBinding:{ready:true,verified:false,group_number:'123456'}}})
+  try {
+   expect(api.binding).not.toHaveBeenCalled()
+   await wrapper.get('.ef-btn.go').trigger('click'); await flushPromises()
+   expect(wrapper.get('code').text()).toContain('PRIVATE')
+   await vi.advanceTimersByTimeAsync(2000)
+   expect(wrapper.find('code').exists()).toBe(false)
+   expect(wrapper.text()).toContain('qqWelfare.expired')
+  } finally { wrapper.unmount(); vi.useRealTimers() }
+ })
+ it('polls only during verification and stops when the group changes', async () => {
+  vi.useFakeTimers()
+  api.bindingCode.mockResolvedValue({ code:'GROUP_ONE', expires_in:600 })
+  api.binding.mockResolvedValue({ready:true,verified:false,group_number:'999999'})
+  const wrapper=mount(ProfileQQWelfareCard,{props:{initialBinding:{ready:true,verified:false,group_number:'123456'}}})
+  try {
+   await wrapper.get('.ef-btn.go').trigger('click'); await flushPromises()
+   await vi.advanceTimersByTimeAsync(5000)
+   expect(wrapper.find('code').exists()).toBe(false)
+   expect(wrapper.text()).toContain('999999')
+   await vi.advanceTimersByTimeAsync(5000)
+   expect(api.binding).toHaveBeenCalledOnce()
+  } finally { wrapper.unmount(); vi.useRealTimers() }
+ })
 })
