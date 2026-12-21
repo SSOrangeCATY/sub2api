@@ -5,7 +5,7 @@
 .price-nav-logo { display: flex; width: 36px; height: 36px; flex-shrink: 0; align-items: center; justify-content: center; overflow: hidden; }
 .price-catalog, .price-catalog-table, .price-preview { color: var(--ef-ink); font-family: var(--ef-font-ui); min-width: 0; }
 .price-catalog-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-block: 0 18px; border-bottom: 1px solid var(--ef-ink); }
-.price-eyebrow { display: block; color: var(--ef-ink-2); font-size: 11px; font-stretch: 125%; letter-spacing: .14em; line-height: 1.5; font-weight: 600; }
+.price-eyebrow { display: block; color: var(--ef-ink-2); font-size: 12px; font-stretch: 125%; letter-spacing: .14em; line-height: 1.5; font-weight: 600; }
 .price-catalog-heading h1, .price-catalog-heading h2 { margin: 6px 0; font-size: clamp(24px, 2.2vw, 30px); font-weight: 750; line-height: 1.3; }
 .price-catalog-heading > div > p:not(.price-eyebrow) { color: var(--ef-ink-2); max-width: 48rem; font-size: 14px; line-height: 1.65; }
 .ef-model-plaza.pt-public-catalog > main { padding-top: 20px; padding-bottom: 48px; }
@@ -60,7 +60,7 @@
 .price-model-meta { display: block; color: var(--ef-ink-2); font-size: 12px; margin-top: 7px; line-height: 1.7; overflow-wrap: anywhere; }
 .price-number-cell { text-align: right; }
 .price-number { display: block; font-size: 16px; font-weight: 650; overflow-wrap: anywhere; line-height: 1.5; }
-.price-range-note { display: inline-block; font-size: 11px; color: var(--ef-ink-2); margin-top: 5px; border-bottom: 1px dashed var(--ef-rule); }
+.price-range-note { display: inline-block; font-size: 12px; color: var(--ef-ink-2); margin-top: 5px; border-bottom: 1px dashed var(--ef-rule); }
 .price-unavailable { color: var(--ef-ink-2); }
 .price-action-cell { text-align: right; }
 .price-details-button { padding-left: 12px; padding-right: 16px; white-space: nowrap; }

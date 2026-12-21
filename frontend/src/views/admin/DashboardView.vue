@@ -407,6 +407,7 @@ const formatCost = (value: number | null | undefined): string => {
 }
 
 const formatDuration = (ms: number): string => {
+  if (!Number.isFinite(ms)) return '—'
   if (ms >= 1000) {
     return `${(ms / 1000).toFixed(2)}s`
   }

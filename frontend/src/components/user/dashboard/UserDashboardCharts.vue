@@ -42,7 +42,7 @@
             <span class="ef-dist-val">{{ m.label }}</span>
           </li>
         </ol>
-        <div v-else class="flex h-32 items-center justify-center text-sm text-gray-500 dark:text-gray-400">{{ t('dashboard.noDataAvailable') }}</div>
+        <div v-else class="pt-chart-empty">{{ t('dashboard.noDataAvailable') }}</div>
         <div v-if="modelBars.length" class="mt-4 max-h-48 w-full min-w-0 overflow-auto">
           <table class="w-full text-xs">
             <thead>

@@ -1,7 +1,7 @@
-/* Standard variant: paper/ink, acid-yellow actions, route-specific composition.
+/* Standard variant: paper/ink, yellow actions, route-specific composition.
    Contours occupy the full workspace; data, forms and third-party frames are solid. */
 .pt-workspace {
-  --workspace-contour-alpha: 15%;
+  --workspace-contour-alpha: 5%;
   position: relative;
   isolation: isolate;
   min-height: calc(100vh - 64px);
@@ -23,13 +23,38 @@
 .pt-workspace-topbar :is(h1,h1 + p) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pt-workspace-topbar .text-left > div:first-child { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pt-workspace :is(.dashboard-accent,.pt-user-dashboard)::before { content: none; }
+/* The scene follows the route, even on in-place navigation. Keep tall headings
+   from enlarging the illustration into the copy or cropping its focal point. */
+.pt-workspace { --page-scene: url('./scenes/courtyard.svg'); }
+.pt-workspace[data-page='/keys'] { --page-scene: url('./scenes/moon-gate.svg'); }
+.pt-workspace:is([data-page$='/usage'],[data-page='/admin/audit-logs']) { --page-scene: url('./scenes/skyrail.svg'); }
+.pt-workspace[data-page='/profile'] { --page-scene: url('./scenes/lotus.svg'); }
+.pt-workspace:is([data-page='/purchase'],[data-page='/admin/promo-codes']) { --page-scene: url('./scenes/ferry.svg'); }
+.pt-workspace:is([data-page$='/orders'],[data-page='/admin/accounts']) { --page-scene: url('./scenes/docks.svg'); }
+.pt-workspace:is([data-page$='/subscriptions'],[data-page='/admin/orders/plans'],[data-page='/admin/groups']) { --page-scene: url('./scenes/terraces.svg'); }
+.pt-workspace:is([data-page='/affiliate'],[data-page^='/admin/affiliates/'],[data-page='/admin/announcements']) { --page-scene: url('./scenes/kites.svg'); }
+.pt-workspace:is([data-page='/available-channels'],[data-page='/admin/channels/pricing'],[data-page='/admin/proxies']) { --page-scene: url('./scenes/relay.svg'); }
+.pt-workspace:is([data-surface='settings'][data-page^='/admin/'],[data-page='/settings/mcp'],[data-page='/admin/plugins']) { --page-scene: url('./scenes/mill.svg'); }
+.pt-workspace[data-page='/admin/redeem'] { --page-scene: url('./scenes/ginkgo.svg'); }
+/* The balance itself carries the artwork here. */
+.pt-workspace[data-page='/redeem'] { --page-scene: none; }
 .pt-workspace-heading {
-  display: flex; align-items: center; min-height: 136px; gap: 24px;
-  padding: 20px 0 28px; color: var(--pt-ink);
+  position: relative; isolation: isolate;
+  display: flex; align-items: center; min-height: 120px; gap: 24px;
+  padding: 18px 24px; margin-bottom: 24px; color: var(--pt-ink);
+  border-inline-start: 4px solid var(--ef-ink);
+  background: var(--pt-paper);
 }
-.pt-workspace-eyebrow { display: table; padding: 4px 8px; background: var(--ef-signal); color: var(--ef-on-signal); font: 750 10px/1.5 var(--ef-font-ui); letter-spacing: .14em; margin-bottom: 10px; }
+.pt-workspace-heading::before {
+  content: '';
+  position: absolute; inset: 0 0 0 auto; z-index: -1; pointer-events: none;
+  width: min(43%, 360px);
+  background: var(--page-scene) 86% center / auto min(100%, 162px) no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000 40%);
+}
+.pt-workspace-eyebrow { display: table; padding: 4px 8px; background: var(--ef-signal); color: var(--ef-on-signal); font: 700 12px/1.5 var(--ef-font-ui); letter-spacing: .14em; margin-bottom: 10px; }
 .pt-workspace-heading h1 { font: 750 clamp(28px,3vw,42px)/1.2 var(--ef-font-ui); font-stretch: 112%; }
-.pt-workspace-description { max-width: 58rem; margin-top: 12px; color: var(--pt-muted); font-size: 13px; line-height: 1.7; }
+.pt-workspace-description { max-width: 58rem; margin-top: 12px; color: var(--pt-muted); font-size: 15px; line-height: 1.7; }
 .pt-workspace[data-surface='records'] > .table-page-layout { height: auto; min-height: calc(100vh - 272px); gap: 18px; }
 .pt-workspace[data-surface='records'] .layout-section-fixed { background: var(--pt-panel); padding: 16px 18px; border-block: 1px solid var(--pt-rule); }
 .pt-workspace[data-surface='records'] .layout-section-fixed:has(+ .layout-section-scrollable) { border-top: 2px solid var(--pt-ink); }
@@ -143,12 +168,12 @@
   .pt-payment-layout > :is(.pt-payment-amounts,.pt-payment-methods,.pt-payment-review,.pt-payment-submit) { grid-column: 1; grid-row: auto; }
 }
 @media (max-width: 767px) {
-  .pt-workspace { --workspace-contour-alpha: 12%; }
+  .pt-workspace { --workspace-contour-alpha: 4%; }
   .pt-workspace:not([data-surface='monitor'])::before {
     -webkit-mask-position: right top;
     mask-position: right top;
   }
-  .pt-workspace-heading { min-height: 116px; padding: 12px 0 24px; }
+  .pt-workspace-heading { min-height: 116px; }
   .pt-workspace[data-surface='records'] .layout-section-fixed { padding: 14px 12px; }
   .pt-workspace[data-surface='records'] .table-scroll-container { max-height: none; }
   .pt-redeem-layout { grid-template-columns: 1fr; gap: 20px; }
@@ -168,4 +193,40 @@
 }
 @media (pointer: coarse) {
   .pt-workspace :is(.layout-section-fixed,.pt-workspace-heading) :is(button,.select-trigger) { min-height: 44px; }
+}
+
+.pt-workspace-heading > * { max-width: 62%; }
+.pt-workspace-heading .pt-workspace-description { color: var(--pt-ink); }
+.pt-workspace[data-surface='records'] .table-scroll-container :is(th,td) { font-variant-numeric: tabular-nums; }
+.pt-workspace[data-surface='records'] .table-scroll-container th { color: var(--pt-ink); font-size: 13px; }
+@media (max-width: 760px) {
+  .pt-workspace-heading { background: var(--pt-panel); padding: 16px; margin-bottom: 16px; }
+  .pt-workspace-heading > * { width: 100%; max-width: 100%; }
+  .pt-workspace-heading::before {
+    width: min(40%, 200px); height: 88px;
+    mask-image: linear-gradient(to right,transparent,#000 45%), linear-gradient(#000 66%,transparent);
+    mask-composite: intersect;
+    background-size: auto 88px;
+    background-position: 96% center;
+  }
+  .pt-workspace-heading :is(h1,.pt-workspace-eyebrow) { max-width: 60%; overflow-wrap: anywhere; }
+  .pt-workspace[data-page='/redeem'] .pt-workspace-heading :is(h1,.pt-workspace-eyebrow) { max-width: 100%; }
+  .pt-workspace-heading .pt-workspace-description { position: relative; background: var(--pt-panel); }
+}
+@media (max-width: 359px) {
+  .pt-workspace-heading::before { display: none; }
+  .pt-workspace-heading :is(h1,.pt-workspace-eyebrow) { max-width: 100%; }
+}
+
+.pt-workspace-topbar .pt-header-avatar {
+  background: var(--ef-chip) !important;
+  color: var(--ef-ink) !important;
+  flex: none;
+  border: 1px solid var(--ef-rule);
+}
+.pt-workspace-topbar .dropdown { overflow-wrap: anywhere; }
+@media (min-width: 768px) and (max-width: 1199px) {
+  .pt-workspace-topbar > .flex > :last-child { gap: 6px; }
+  .pt-workspace-topbar a > span.sm\:inline { display: none; }
+  .pt-workspace-topbar .text-left > div:first-child { max-width: 7rem; }
 }

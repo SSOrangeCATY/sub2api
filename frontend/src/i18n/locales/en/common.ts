@@ -52,6 +52,8 @@ export default {
     close: 'Close',
     toggleMenu: 'Toggle menu',
     userMenu: 'User menu',
+    missingPage: 'Check the address or return to the home page.',
+    returnHome: 'Go home',
     pageNotFound: 'Page not found',
     enabled: 'Enabled',
     disabled: 'Disabled',

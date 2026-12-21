@@ -5,7 +5,8 @@
     </div>
     <input
       v-model="searchValue"
-      type="text"
+      type="search"
+      :aria-label="placeholder"
       class="input pl-10"
       :placeholder="placeholder"
     />
