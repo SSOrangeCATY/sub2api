@@ -26,12 +26,12 @@
         </div>
         <h3>{{ label('模型与角色', 'Model and character') }}</h3>
         <div class="welfare-fields">
-          <label class="welfare-check"><input v-model="form.enabled" type="checkbox" />{{ label('开启群聊', 'Enable chat') }}</label>
+          <label class="welfare-check"><input v-model="form.enabled" :disabled="clearKey" type="checkbox" />{{ label('开启群聊', 'Enable chat') }}</label>
           <label>DeepSeek API Key · {{ form.key_configured ? label('已配置', 'Saved') : label('未配置', 'Missing') }}
             <input v-model.trim="secret" :disabled="clearKey" :required="form.enabled && !form.key_configured" type="password" autocomplete="new-password" maxlength="200" :placeholder="label('留空保留现有密钥', 'Leave blank to keep')" />
           </label>
           <label v-if="form.key_configured" class="welfare-check"><input v-model="clearKey" type="checkbox" @change="removeKey" />{{ label('保存时删除密钥并停用群聊', 'Delete key and disable chat on save') }}</label>
-          <label>{{ label('模型', 'Model') }}<select v-model="form.model"><option>deepseek-v4-flash</option><option>deepseek-v4-pro</option></select></label>
+          <label>{{ label('模型', 'Model') }}<select v-model="form.model"><option>deepseek-flash</option><option>deepseek-v4-pro</option></select></label>
           <label>{{ label('机器人昵称', 'Nickname') }}<input v-model.trim="form.nickname" maxlength="18" required /></label>
           <label>{{ label('唤醒方式', 'Reply to') }}
             <select v-model="form.trigger">
@@ -52,7 +52,8 @@
           <label>{{ label('每人记忆上限（条）', 'Memories per member') }}<input v-model.number="form.memory_limit" required type="number" min="1" max="50" /></label>
         </div>
         <p>{{ label('仅将唤醒后的对话和相关记忆发送给 DeepSeek。长期记忆按群和成员隔离，使用「记住 内容」保存，「清除记忆」删除本人的记录。', 'Only addressed chat and relevant memories go to DeepSeek. Memory is private to each group member. Use 记住 text to save and 清除记忆 to erase your history.') }}</p>
-        <p>{{ form.nickname }}，{{ label('今天有什么好玩的？', 'What should we play today?') }}</p>
+        <p v-if="form.enabled && !form.group_matched">{{ label('请确保已连接群，并保存聊天设置以应用到当前群。', 'Connect the group, then save chat settings to apply them to this group.') }}</p>
+        <p><span v-if="form.trigger === 'mention'">@</span>{{ form.nickname }}，{{ label('今天有什么好玩的？', 'What should we play today?') }}</p>
         <button class="ef-btn go" type="submit">{{ label('保存聊天设置', 'Save chat settings') }}</button>
       </fieldset>
     </form>
