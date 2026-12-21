@@ -4,14 +4,14 @@ const { WelfareRenderer, pointsText } = require('./report.cjs');
 
 function eventFor(session, action, argument = '') {
   if (session?.platform !== 'qq' || session.isDirect || !session.userId || !session.messageId || !session.channelId) {
-    throw new Error('请在认证 QQ 群内 @小橘子 使用福利命令。');
+    throw new Error('请在认证 QQ 群内使用福利命令。');
   }
   const code = String(argument).trim();
   if (code.length > 64) throw new Error('命令参数过长。');
   if (!['points', 'checkin', 'verify', 'bind-group'].includes(action)) throw new Error('兑换和领取请前往网站福利中心。');
   if (['verify', 'bind-group'].includes(action) && !/^[A-Fa-f0-9]{32}$/.test(code)) {
     throw new Error(action === 'verify'
-      ? '请在 ai.ptcrys.net/welfare 生成认证码，复制完整的「认证 认证码」命令后在本群提及小橘子。'
+      ? '请在 ai.ptcrys.net/welfare 生成认证码，复制完整的「认证 认证码」命令后在本群发送。'
       : '请从网站后台复制完整的「福利连接 连接码」命令，并在指定群内发送。');
   }
   return {
@@ -60,7 +60,8 @@ async function pointsReply(snapshot, renderer, logger) {
 
 const help = [
   '小橘子 · 福利中心',
-  '首次使用请在 ai.ptcrys.net/welfare 生成认证码，回到指定群提及小橘子并发送复制的命令。请勿转发认证码。',
+  '首次使用请在 ai.ptcrys.net/welfare 生成认证码，回到指定群直接发送复制的命令。请勿转发认证码。',
+  '状态  查看渠道健康和响应速度',
   '签到  每天 +1 积分，网站和群聊共用一次机会',
   '积分  查看剩余积分和今日签到状态',
   '每天北京时间 0 点重置。商品兑换、共享码领取和记录查询请前往网站。'
