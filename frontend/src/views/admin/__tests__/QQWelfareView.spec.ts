@@ -8,7 +8,7 @@ vi.mock('@/composables/useClipboard', () => ({ useClipboard: () => ({ copyToClip
 const initial = {config:{enabled:true,require_qq_for_api:false,group_number:'487375322',group_open_id:'group',last_bot_seen_at:null},products:[{id:1,version:3,title:'Reward',points_cost:1,balance_value:1,stock:9,enabled:true,expires_at:null}],coupons:[],orders:[],verified_accounts:2}
 describe('QQ welfare administration', () => {
  beforeEach(() => { vi.clearAllMocks(); api.admin.mockResolvedValue(structuredClone(initial)); api.product.mockResolvedValue({}) })
- const render = () => mount(QQWelfareView,{global:{stubs:{AppLayout:{template:'<div><slot /></div>'}}}})
+ const render = () => mount(QQWelfareView,{global:{stubs:{QQChatPanel:true,AppLayout:{template:'<div><slot /></div>'}}}})
  it('starts new products unpublished and retains the form on rejected stale inventory',async()=>{
   const wrapper=render(); await flushPromises()
   await wrapper.findAll('button').find(b=>b.text()==='qqWelfare.newProduct')!.trigger('click')

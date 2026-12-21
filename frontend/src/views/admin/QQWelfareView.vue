@@ -83,6 +83,7 @@
             </button>
           </div>
         </section>
+        <QQChatPanel />
         <div class="welfare-tools">
           <nav class="welfare-tabs" role="tablist" :aria-label="t('qqWelfare.adminTitle')">
             <button
@@ -499,6 +500,7 @@
   </AppLayout>
 </template>
 <script setup lang="ts">
+import QQChatPanel from "./QQChatPanel.vue"
 import { computed, nextTick, ref, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'

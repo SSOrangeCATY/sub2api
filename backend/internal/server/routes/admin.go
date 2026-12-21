@@ -36,6 +36,8 @@ func RegisterAdminRoutes(
 		welfare := admin.Group("/qq-welfare")
 		welfare.GET("", h.QQWelfare.Admin)
 		welfare.PUT("/config", h.QQWelfare.Config)
+		welfare.GET("/chat", h.QQWelfare.Chat)
+		welfare.PUT("/chat", h.QQWelfare.Chat)
 		welfare.POST("/group-code", h.QQWelfare.GroupCode)
 		welfare.POST("/products", h.QQWelfare.Product)
 		welfare.POST("/coupons", h.QQWelfare.Coupon)

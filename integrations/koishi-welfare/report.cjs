@@ -79,7 +79,7 @@ function buildHtml(snapshot) {
       <div class="checkin">${snapshot.checked_in ? '今日已签到' : '今日待签到'}</div>
     </div>
   </div>
-  <div class="body"><p>${snapshot.checked_in ? '明天再来签到，继续积攒积分。' : '在群内提及小橘子，发送「签到」领取 1 积分。'}</p>
+  <div class="body"><p>${snapshot.checked_in ? '明天再来签到，继续积攒积分。' : '在群内发送「签到」领取 1 积分。'}</p>
   <div class="link"><span>兑换商品 · 领取共享码奖励 · 查记录</span><b>ai.ptcrys.net/welfare</b></div>
   <footer><span>认证群 ${esc(snapshot.group_number)}</span><span>网站和群聊共用签到 · 北京时间每日 0 点重置</span></footer>
   </div></main></body></html>`;
