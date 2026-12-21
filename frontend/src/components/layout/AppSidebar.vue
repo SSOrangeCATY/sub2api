@@ -1,6 +1,9 @@
 <template>
   <aside
+    id="workspace-navigation"
     class="sidebar"
+    :inert="compact && !mobileOpen"
+    @keydown.esc="closeMobile"
     :class="[
       sidebarCollapsed ? 'w-[72px]' : 'w-64',
       { '-translate-x-full lg:translate-x-0': !mobileOpen }
@@ -27,6 +30,9 @@
         <!-- Version Badge -->
         <VersionBadge :version="siteVersion" />
       </div>
+      <button ref="closeButton" type="button" class="btn btn-ghost btn-icon lg:hidden" :aria-label="t('common.close')" @click="closeMobile">
+        <Icon name="x" />
+      </button>
     </div>
 
     <!-- Navigation -->
@@ -166,7 +172,7 @@
       <!-- Collapse Button -->
       <button
         @click="toggleSidebar"
-        class="sidebar-link w-full"
+        class="sidebar-link w-full max-lg:!hidden"
         :class="{ 'sidebar-link-collapsed': sidebarCollapsed }"
         :title="sidebarCollapsed ? t('nav.expand') : t('nav.collapse')"
       >
@@ -181,7 +187,7 @@
   <transition name="fade">
     <div
       v-if="mobileOpen"
-      class="fixed inset-0 z-30 bg-black/50 lg:hidden"
+      class="fixed inset-0 z-30 bg-black/50 lg:hidden" aria-hidden="true"
       @click="closeMobile"
     ></div>
   </transition>
@@ -189,6 +195,7 @@
 
 <script setup lang="ts">
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAdminSettingsStore, useAppStore, useAuthStore, useOnboardingStore } from '@/stores'
@@ -248,9 +255,18 @@ const onboardingStore = useOnboardingStore()
 const adminSettingsStore = useAdminSettingsStore()
 const { canUseBatchImage, refreshBatchImageAccess } = useBatchImageAccess()
 
-const sidebarCollapsed = computed(() => appStore.sidebarCollapsed)
+const compact = useMediaQuery('(max-width: 1023px)')
+const sidebarCollapsed = computed(() => !compact.value && appStore.sidebarCollapsed)
+const closeButton = ref<HTMLButtonElement | null>(null)
 const mobileOpen = computed(() => appStore.mobileOpen)
 const isAdmin = computed(() => authStore.isAdmin)
+watch(compact, small => { if (!small && mobileOpen.value) closeMobile() })
+watch(mobileOpen, async open => {
+  if (!compact.value) return
+  await nextTick()
+  if (open) closeButton.value?.focus()
+  else document.querySelector<HTMLElement>('[aria-controls="workspace-navigation"]')?.focus()
+})
 const sidebarNavRef = ref<HTMLElement | null>(null)
 const isDark = ref(document.documentElement.classList.contains('dark'))
 

@@ -11,7 +11,7 @@
         @click.self="handleClose"
       >
         <!-- Modal panel -->
-        <div ref="dialogRef" :class="['modal-content', widthClasses]" @click.stop>
+        <div ref="dialogRef" tabindex="-1" @keydown.tab="cycleFocus" :class="['modal-content', widthClasses]" @click.stop>
           <!-- Header -->
           <div class="modal-header">
             <h3 :id="dialogId" class="modal-title">
@@ -116,6 +116,25 @@ const handleEscape = (event: KeyboardEvent) => {
   }
 }
 
+const focusable = 'button, [href], input, select, textarea, [tabindex], [contenteditable="true"]'
+function tabStops(panel: HTMLElement) {
+  return Array.from(panel.querySelectorAll<HTMLElement>(focusable)).filter(el =>
+    el.tabIndex >= 0 && !el.matches(':disabled, input[type="hidden"]') && !el.closest('[inert]') &&
+    el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'
+  )
+}
+function cycleFocus(event: KeyboardEvent) {
+  const panel = dialogRef.value
+  if (!panel || event.defaultPrevented || [...openDialogs].pop() !== dialogId) return
+  const items = tabStops(panel)
+  const boundary = event.shiftKey ? items[0] : items.at(-1)
+  if (document.activeElement === boundary || document.activeElement === panel || !items.length) {
+    event.preventDefault()
+    const next = (event.shiftKey ? items.at(-1) : items[0]) ?? panel
+    next.focus()
+  }
+}
+
 const updateScrollLock = (isOpen: boolean) => {
   if (isOpen) openDialogs.add(dialogId)
   else openDialogs.delete(dialogId)
@@ -138,10 +157,8 @@ watch(
         modalBodyRef.value.scrollTop = 0
       }
       if (dialogRef.value) {
-        const firstFocusable = dialogRef.value.querySelector<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        )
-        firstFocusable?.focus()
+        const target = tabStops(dialogRef.value)[0] ?? dialogRef.value
+        target.focus({ preventScroll: true })
       }
     } else {
       updateScrollLock(false)

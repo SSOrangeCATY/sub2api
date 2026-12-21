@@ -9,6 +9,7 @@
     <!-- Main Content Area -->
     <div
       class="relative min-h-screen transition-[margin-left] duration-150"
+      :inert="appStore.mobileOpen && compact"
       :class="[sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-64']"
     >
       <!-- Header -->
@@ -24,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+import { useMediaQuery } from '@vueuse/core'
 import { useBodySurface } from '@/composables/useBodySurface'
 import '@/styles/onboarding.css'
 import '@/styles/endfield/workspace.css'
@@ -41,6 +43,7 @@ import { workspacePresentation } from '@/utils/workspacePresentation'
 useBodySurface(['pt-product-surface', 'pt-group-surface'])
 
 const appStore = useAppStore()
+const compact = useMediaQuery('(max-width: 1023px)')
 const route = useRoute()
 const presentation = computed(() => workspacePresentation(route.path))
 const authStore = useAuthStore()

@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!isDesktopViewport" class="space-y-3">
+  <div v-if="!isDesktopViewport" class="pt-mobile-records space-y-3" :aria-busy="loading">
     <template v-if="loading">
       <div v-for="i in 5" :key="i" class="rounded-lg border border-gray-200 bg-white p-4 dark:border-dark-700 dark:bg-dark-900">
         <div class="space-y-3">
@@ -71,9 +71,9 @@
             v-for="column in dataColumns"
             :key="column.key"
             :data-field="column.key"
-            class="flex min-w-0 items-start justify-between gap-4"
+            class="flex min-w-0 items-start justify-between gap-3"
           >
-            <span class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-dark-400">
+            <span class="shrink-0 text-sm font-medium text-gray-500 dark:text-dark-400">
               {{ column.label }}
             </span>
             <div class="min-w-0 max-w-full [overflow-wrap:anywhere] text-right text-sm text-gray-900 dark:text-gray-100">
@@ -93,6 +93,8 @@
   <div
     v-else
     ref="tableWrapperRef"
+    :aria-busy="loading"
+    :tabindex="isScrollable ? 0 : undefined"
     class="table-wrapper"
     :class="{
       'actions-expanded': actionsExpanded,
@@ -121,6 +123,9 @@
             v-for="(column, index) in columns"
             :key="column.key"
             scope="col"
+            :tabindex="column.sortable ? 0 : undefined"
+            @keydown.enter.self="column.sortable && handleSort(column.key)"
+            @keydown.space.self.prevent="column.sortable && handleSort(column.key)"
             :aria-sort="column.sortable ? getColumnAriaSort(column.key) : undefined"
             :class="[
               'sticky-header-cell py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-dark-400',
@@ -968,11 +973,11 @@ defineExpose({
   position: sticky;
   top: 0;
   z-index: 200;
-  background-color: rgb(249 250 251);
+  background-color: var(--ef-chip);
 }
 
 .dark .table-wrapper .table-header {
-  background-color: rgb(31 41 55);
+  background-color: var(--ef-chip);
 }
 
 /* 表体保持在表头下方 */
@@ -986,11 +991,11 @@ defineExpose({
   position: sticky;
   top: 0;
   z-index: 210; /* 必须高于所有表体内容 */
-  background-color: rgb(249 250 251);
+  background-color: var(--ef-chip);
 }
 
 .dark .sticky-header-cell {
-  background-color: rgb(31 41 55);
+  background-color: var(--ef-chip);
 }
 
 /* Sticky 列基础样式 */
@@ -1026,20 +1031,20 @@ defineExpose({
 
 /* 表体 sticky 列背景 */
 tbody .sticky-col {
-  background-color: white;
+  background-color: var(--ef-panel);
 }
 
 .dark tbody .sticky-col {
-  background-color: rgb(17 24 39);
+  background-color: var(--ef-panel);
 }
 
 /* hover 状态保持 */
 tbody tr:hover .sticky-col {
-  background-color: rgb(249 250 251);
+  background-color: var(--ef-chip);
 }
 
 .dark tbody tr:hover .sticky-col {
-  background-color: rgb(31 41 55);
+  background-color: var(--ef-chip);
 }
 
 /* 阴影只在可滚动时显示 */

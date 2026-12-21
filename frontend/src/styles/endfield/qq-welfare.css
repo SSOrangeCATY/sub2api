@@ -1,59 +1,197 @@
-/* Standard / neutral / tight / plain / compact / calm. Welfare data supplies the visual hierarchy. */
-.welfare-page { max-width: 1280px; margin: 0 auto; color: var(--ef-ink); }
-.pt-workspace[data-page='/admin/qq-welfare'] { background: var(--ef-paper); }
-.welfare-page h1 { font-size: clamp(28px, 3vw, 42px); font-weight: 800; margin: 4px 0 9px; }
-.welfare-page h2, .welfare-panel h2 { font-size: 22px; font-weight: 700; margin: 3px 0; }
-.welfare-page h3 { font-weight: 700; font-size: 18px; }
-.welfare-eyebrow { font: 600 12px var(--ef-font-ui); font-stretch: 125%; letter-spacing: .14em; color: var(--ef-ink-2); }
-.welfare-page p, .welfare-panel p { font-size: 14px; line-height: 1.8; margin: 10px 0; color: var(--ef-ink-2); }
-.welfare-panel { padding: 22px; margin: 20px 0; background: var(--ef-panel); border-block: 1px solid var(--ef-rule); }
-.welfare-section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; }
-.welfare-tag { border: 1px solid var(--ef-ink); padding: 4px 9px; font-size: 13px; white-space: nowrap; }
-.welfare-tag.is-current { background: var(--ef-signal); color: var(--ef-on-signal); border-color: transparent; }
-.welfare-metrics { display: grid; grid-template-columns: 1.1fr 1fr 1fr; border-block: 2px solid var(--ef-ink); margin: 24px 0; }
-.welfare-metrics>div { padding: 20px; border-inline-start: 1px solid var(--ef-rule); }
-.welfare-metrics>div:first-child { border-inline-start: 0; }
-.welfare-metrics label { display: block; color: var(--ef-ink-2); font-size: 13px; }
-.welfare-metrics strong { display: block; margin-top: 9px; font: 650 38px var(--ef-font-ui); font-variant-numeric: tabular-nums; }
-.welfare-metrics strong.is-time { font-size: 20px; }
-.welfare-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; margin: 18px 0; }
-.welfare-fields label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; min-width: 0; }
-.welfare-fields input:not([type='checkbox']) { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--ef-rule); padding: 10px; background: var(--ef-paper); color: var(--ef-ink); border-radius: 0; }
-.welfare-fields .welfare-check { flex-direction: row; align-items: center; min-height: 44px; }
-.welfare-check input { accent-color: var(--ef-ink); width: 18px; height: 18px; }
-.welfare-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.welfare-page .ef-btn, .welfare-panel .ef-btn { min-height: 44px; margin-right: 8px; }
-.welfare-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 26px 0 16px; border-bottom: 1px solid var(--ef-rule); padding-bottom: 12px; }
-.welfare-tabs button[aria-selected='true'] { background: var(--ef-signal); color: var(--ef-on-signal); }
-.welfare-notice { padding: 12px 16px; border-left: 5px solid var(--ef-ink); background: var(--ef-signal); color: var(--ef-on-signal) !important; }
-.welfare-code-box { padding: 18px; border: 1px solid var(--ef-rule); margin: 14px 0; overflow-wrap: anywhere; }
-.welfare-code-box code { display: block; font-family: monospace; font-size: 17px; padding: 10px 0; user-select: all; }
+/* Keep the landscape behind the summary and solid paper under working controls. */
+.welfare-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  color: var(--ef-ink);
+  font-variant-numeric: tabular-nums;
+}
+.welfare-page h1 { font: 750 clamp(28px, 2.6vw, 38px)/1.25 var(--ef-font-ui); margin: 3px 0 0; }
+.welfare-page h2, .welfare-panel h2 {
+  display: flex; align-items: center; gap: 10px;
+  font: 700 20px/1.45 var(--ef-font-ui);
+}
+.welfare-panel h2::before { content: ''; width: 5px; height: 19px; background: var(--ef-ink); transform: skew(-12deg); }
+.welfare-page h3 { font-size: 16px; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }
+.welfare-eyebrow { color: var(--ef-ink); font: 680 12px/1.4 var(--ef-font-ui); letter-spacing: .16em; }
+.welfare-eyebrow::before { content: '◆'; font-size: 10px; margin-right: 8px; }
+.welfare-page p, .welfare-panel p { color: var(--ef-ink-2); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.welfare-page p + p, .welfare-panel p + p, .welfare-panel h2 + p, .welfare-page h1 + p { margin-top: 6px; }
+.welfare-page > *, .welfare-panel, .welfare-side { min-width: 0; }
+.welfare-panel, .welfare-page [role='tabpanel'] {
+  background: var(--ef-panel);
+  padding: clamp(18px, 2vw, 26px);
+  border: 1px solid var(--ef-rule);
+  box-shadow: 0 4px 14px #16161605;
+}
+.welfare-section-head, .welfare-tools, .welfare-actions, .welfare-paid {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+}
+.welfare-actions { justify-content: flex-start; }
+.welfare-panel .welfare-section-head, .welfare-page [role='tabpanel'] .welfare-section-head { margin-bottom: 12px; }
+.welfare-section-head > p { flex: 1 1 240px; }
+.welfare-tag {
+  display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; font-size: 13px;
+  background: var(--ef-chip); color: var(--ef-ink-2); white-space: nowrap;
+}
+.welfare-tag::before { content: ''; width: 6px; height: 6px; background: currentColor; transform: rotate(45deg); }
+.welfare-tag.is-current { color: var(--ef-on-signal); background: var(--ef-signal); }
+:is(.welfare-page,.welfare-panel) .ef-btn { min-height: 44px; justify-content: center; padding: 9px 18px; font-weight: 620; }
+:is(.welfare-page,.welfare-panel) .ef-btn:disabled { opacity: 1; background: var(--ef-paper); color: var(--ef-ink-2); }
+:is(.welfare-page,.welfare-panel) .ef-btn:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.welfare-copy {
+  display: inline-flex; gap: 9px; align-items: center; font: 650 19px/1.4 var(--ef-font-ui);
+  min-height: 40px; color: var(--ef-ink); overflow-wrap: anywhere; text-align: left;
+}
+.welfare-copy svg { flex: none; }
+.welfare-copy:hover, .welfare-order-row summary:hover { text-decoration: underline; }
+.welfare-page .welfare-notice, .welfare-panel .welfare-notice {
+  padding: 12px 16px; border-left: 4px solid var(--ef-ink);
+  background: var(--ef-panel); color: var(--ef-ink); white-space: pre-line;
+}
+.welfare-page [role='alert'], .welfare-panel [role='alert'], .welfare-panel p.is-invalid { border-color: var(--ef-danger); color: var(--ef-danger); }
+.welfare-page input:not([type='checkbox']) {
+  width: 100%; min-width: 0; min-height: 44px; padding: 9px 12px; border: 1px solid var(--ef-rule);
+  background: var(--ef-paper); color: var(--ef-ink); font-size: 15px; border-radius: 0;
+}
+.welfare-page input[type='search'] { width: min(100%, 270px); }
+.welfare-page input::placeholder { color: var(--ef-ink-2); opacity: 1; }
+.welfare-page input:focus { outline: 2px solid var(--ef-ink); outline-offset: -1px; }
+.welfare-page input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--ef-ink); flex: none; }
+.welfare-page .welfare-empty { padding: 36px 0; text-align: center; }
+.welfare-account { --welfare-scene: url('./scenes/festival.svg'); }
+.welfare-metrics { --welfare-scene: url('./scenes/relay.svg'); }
+.welfare-account, .welfare-metrics {
+  background: linear-gradient(90deg, #161616 0%, #161616 max(31%, calc(100% - 550px)), #16161600 max(68%, calc(100% - 300px))),
+    var(--welfare-scene) right center / auto 100% no-repeat, #161616;
+  color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+}
+.welfare-account {
+  display: grid; grid-template-columns: max-content max-content; align-items: center;
+  padding: 30px 36px; gap: 14px 38px; min-height: 196px;
+}
+.welfare-balance-label { display: flex; gap: 8px; align-items: center; color: #ededed; font-weight: 550; }
+.welfare-account strong { display: block; font: 650 clamp(54px, 5vw, 74px)/1.1 var(--ef-font-ui); overflow-wrap: anywhere; max-width: 8ch; }
+.welfare-account.is-long strong { font-size: clamp(28px, 3.6vw, 44px); max-width: 12ch; }
+.welfare-account small { font-size: 16px; font-weight: 500; margin-left: 10px; }
+.welfare-account .ef-btn { --fill: var(--ef-signal); --wipe: #ffffff; color: #161616; align-self: end; margin-bottom: 8px; min-height: 46px; }
+.welfare-account .ef-btn:disabled { background: #353535; color: #ededed; }
+.welfare-account p { grid-column: 1/-1; color: #ededed; max-width: 29em; text-shadow: 0 1px 3px #161616; }
+.welfare-columns { display: grid; gap: 20px; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); align-items: start; }
+.welfare-side { display: grid; gap: 20px; }
+.welfare-filter { display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 44px; cursor: pointer; }
+.welfare-reward-row { display: grid; grid-template-columns: 44px minmax(0,1fr) auto auto; gap: 16px; align-items: center; padding-block: 20px; border-top: 1px solid var(--ef-rule); }
+.welfare-reward-row:first-of-type { margin-top: 18px; }
+.welfare-reward-row:last-child, .welfare-order-row:last-child { padding-bottom: 0; }
+.welfare-reward-row p, .welfare-order-row p { margin-top: 4px; }
+.welfare-reward-row b, .welfare-order-row strong { color: var(--ef-ink); font-weight: 650; }
+.welfare-gift { width: 44px; aspect-ratio: 1; display: grid; place-items: center; color: var(--ef-ink); background: var(--ef-chip); clip-path: polygon(0 0,100% 0,100% 80%,80% 100%,0 100%); }
+.welfare-cost { text-align: right; }
+.welfare-cost strong, .welfare-order-row strong, .welfare-paid strong { font: 650 18px/1.4 var(--ef-font-ui); }
+.welfare-cost small { display: block; color: var(--ef-ink-2); font-size: 13px; }
+.welfare-reward-row .ef-btn:enabled { --fill: var(--ef-signal); color: var(--ef-on-signal); --wipe: color-mix(in srgb, var(--ef-signal), #000 12%); }
+.welfare-claim-form { display: flex; gap: 8px; margin: 16px 0 10px; }
+.welfare-claim-form input { flex: 1; }
+.welfare-paid { border-top: 1px solid var(--ef-rule); margin-top: 18px; padding-top: 15px; font-size: 14px; }
+.welfare-order-row { display: flex; justify-content: space-between; gap: 14px; padding: 16px 0; border-top: 1px solid var(--ef-rule); }
+.welfare-order-row > div { min-width: 0; }
+.welfare-order-row > div:last-child { text-align: right; flex-shrink: 0; }
+.welfare-order-row summary { cursor: pointer; color: var(--ef-ink); font-size: 14px; margin-top: 6px; }
+.welfare-order-row code { overflow-wrap: anywhere; font-size: 13px; user-select: all; }
+.welfare-receipt > div { display: flex; justify-content: space-between; padding-block: 11px; border-top: 1px solid var(--ef-rule); }
+.welfare-receipt dd { color: var(--ef-ink); font-weight: 650; }
+.welfare-verification { border-top: 3px solid var(--ef-ink); }
+.welfare-verification > .ef-btn { margin-top: 14px; }
+.welfare-steps { margin-top: 18px; counter-reset: step; }
+.welfare-steps li { font-size: 15px; line-height: 1.8; padding: 14px 0 14px 44px; position: relative; border-top: 1px solid var(--ef-rule); }
+.welfare-steps li::before { counter-increment: step; content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 14px; font: 650 18px/1.55 var(--ef-font-ui); color: var(--ef-ink); }
+.welfare-steps li > button { display: flex; margin-top: 8px; }
+.welfare-code-box { padding: 16px; background: var(--ef-paper); margin-top: 14px; overflow-wrap: anywhere; }
+.welfare-code-box code { display: block; font: 600 16px/1.6 var(--ef-font-mono); padding: 0 0 10px; user-select: all; }
+.welfare-code-box [role='timer'] { color: var(--ef-ink); font-variant-numeric: tabular-nums; font-size: 14px; }
+.welfare-metrics { display: grid; grid-template-columns: 18% 18% 36%; padding: 24px 0; background-size: 100% 100%, auto 100%; background-image: linear-gradient(90deg,#161616 max(52%,calc(100% - 350px)),transparent max(86%,calc(100% - 175px))),var(--welfare-scene); }
+.welfare-metrics > div { min-width: 0; padding: 4px 24px; border-inline-start: 1px solid #ffffff38; }
+.welfare-metrics > div:first-child { border: none; }
+.welfare-metrics label { display: block; color: #ededed; font-size: 14px; }
+.welfare-metrics strong { display: block; margin-top: 8px; font: 650 34px/1.2 var(--ef-font-ui); overflow-wrap: anywhere; }
+.welfare-metrics strong.is-time { font-size: 19px; padding-block: 7px; }
+.welfare-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin: 14px 0; }
+.welfare-fields label { display: flex; flex-direction: column; gap: 8px; font-size: 14px; min-width: 0; }
+.welfare-fields .welfare-check { flex-direction: row; align-items: center; min-height: 44px; cursor: pointer; }
+.welfare-page form:not(.welfare-claim-form) > .ef-btn, .welfare-code-box > .ef-btn { margin: 12px 10px 10px 0; }
+.welfare-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.welfare-tabs button[aria-selected='true'] { --fill: var(--ef-signal); color: var(--ef-on-signal); }
+.welfare-admin .welfare-tools + p { margin: -10px 0; }
+.welfare-admin form.welfare-panel { background: var(--ef-paper); margin-block: 16px; }
+.welfare-admin form.welfare-panel input:not([type='checkbox']) { background: var(--ef-panel); }
 .welfare-table-scroll { overflow-x: auto; }
-.welfare-table { width: 100%; min-width: 700px; border-collapse: collapse; font-size: 14px; text-align: left; }
-.welfare-table th { padding: 12px 10px; border-bottom: 2px solid var(--ef-ink); color: var(--ef-ink-2); font-size: 12px; white-space: nowrap; }
-.welfare-table td { padding: 15px 10px; border-bottom: 1px solid var(--ef-rule); overflow-wrap: anywhere; max-width: 260px; font-variant-numeric: tabular-nums; }
-.welfare-table td:nth-child(2) { min-width: 150px; }
-.welfare-table code { font-size: 13px; }
-.welfare-empty { padding: 36px 0; text-align: center; }
-@media(max-width: 768px) { .welfare-fields { grid-template-columns: 1fr 1fr; } .welfare-metrics { grid-template-columns: 1fr 1fr; } .welfare-metrics>div:last-child { grid-column: 1/-1; border-inline-start: 0; border-top: 1px solid var(--ef-rule); } }
-@media(max-width: 480px) { .welfare-fields { grid-template-columns: 1fr; } .welfare-panel { padding: 16px; } .welfare-metrics>div { padding: 15px; } }
-@media(prefers-reduced-motion:reduce) { .welfare-page *, .welfare-panel * { animation: none !important; transition: none !important; } }
+.welfare-table { width: 100%; min-width: 690px; border-collapse: collapse; font-size: 14px; text-align: left; }
+.welfare-table th { padding: 12px; background: var(--ef-chip); font-size: 13px; white-space: nowrap; }
+.welfare-table td { padding: 14px 12px; border-bottom: 1px solid var(--ef-rule); overflow-wrap: anywhere; max-width: 260px; font-variant-numeric: tabular-nums; }
+.welfare-table td:nth-child(2) { min-width: 132px; }
+.welfare-table code { font-size: 14px; }
+.welfare-table td:last-child { white-space: nowrap; }
+.welfare-table .ef-btn + .ef-btn { margin-left: 6px; }
+.welfare-table tbody tr:hover { background: var(--ef-paper); }
+@media(max-width: 1230px) {
+  .welfare-columns { grid-template-columns: minmax(0, 1fr); }
+  .welfare-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .welfare-account { background-image: linear-gradient(90deg,#161616 max(25%,calc(100% - 540px)),#161616eb 42%,transparent 79%),var(--welfare-scene); }
+}
+@media(max-width: 760px) {
+  .welfare-page, .welfare-side, .welfare-columns { gap: 14px; }
+  .welfare-side { grid-template-columns: minmax(0, 1fr); }
+  .welfare-fields, .welfare-metrics { grid-template-columns: 1fr 1fr; }
+  .welfare-metrics { padding: 14px 0; background: #161616; }
+  .welfare-metrics > div { padding: 6px 18px; }
+  .welfare-metrics > div:last-child { grid-column: 1/-1; border: 0; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .welfare-metrics strong.is-time { margin: 0; font-size: 16px; }
+  .welfare-account { padding: 22px; grid-template-columns: minmax(0,1fr); gap: 10px; background-position: center,right top; background-size: 100% 100%, auto min(83%, 192px); background-image: linear-gradient(0deg,#161616 19%,transparent 62%),var(--welfare-scene); position: relative; isolation: isolate; }
+  .welfare-account::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#161616 0%,#161616ed 30%,transparent 69%); }
+  .welfare-account.is-long::before { background: linear-gradient(90deg,#161616 6%,#161616d9 58%,transparent); }
+  .welfare-account.is-long strong { font-size: clamp(24px,7vw,36px); max-width: 100%; }
+  .welfare-account .ef-btn { justify-self: start; margin: 0; }
+  .welfare-account p { text-shadow: none; }
+  .welfare-page input:not([type='checkbox']) { font-size: 16px; }
+  .welfare-page input[type='search'] { width: 100%; }
+  .welfare-tabs .ef-btn { padding: 9px 10px; }
+}
+@media(max-width: 560px) {
+  .welfare-fields { grid-template-columns: 1fr; }
+  .welfare-page .welfare-panel, .welfare-page [role='tabpanel'] { padding: 16px; }
+  .welfare-gift { display: none; }
+  .welfare-reward-row { grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; padding-block: 16px; }
+  .welfare-cost { grid-column: 1; text-align: left; }
+  .welfare-cost strong { font-size: 16px; }
+  .welfare-reward-row .ef-btn { grid-area: 1 / 2 / 3 / 3; }
+  .welfare-steps li { padding-left: 32px; }
+  .welfare-steps .welfare-code-box { margin-left: -32px; }
+  .welfare-panel h2 { font-size: 18px; }
+  .welfare-tabs { gap: 4px; }
+  .welfare-tabs .ef-btn { font-size: 13px; }
+}
+@media(prefers-reduced-motion: reduce) {
+  .welfare-page *, .welfare-panel * { animation: none !important; transition: none !important; }
+}
 
-/* Variant: yellow / neutral / tight / plain / compact / calm.
-   Main visual: actual points and daily check-in. Page: console. */
-.welfare-account { display:flex; align-items:center; justify-content:space-between; gap:24px; border-block:2px solid var(--ef-ink); padding:24px 0; margin:24px 0; }
-.welfare-account strong { display:block; font:700 76px/1.1 var(--ef-font-ui); font-variant-numeric:tabular-nums; }
-.welfare-account strong small { font-size:18px; font-weight:500; margin-left:12px; }
-.welfare-reward-row { display:grid; grid-template-columns:36px minmax(0,1fr) auto auto; align-items:center; gap:18px; padding:14px 0; border-top:1px solid var(--ef-rule); }
-.welfare-reward-row p, .welfare-order-row p { margin:4px 0 0; }
-.welfare-row-id { font:600 18px var(--ef-font-ui); color:var(--ef-ink-2); }
-.welfare-reward-row strong { font:650 20px var(--ef-font-ui); }
-.welfare-claim-form { display:flex; gap:12px; margin:20px 0 8px; }
-.welfare-claim-form input { flex:1; min-width:0; min-height:44px; border:1px solid var(--ef-rule); padding:10px 12px; border-radius:0; background:var(--ef-paper); color:var(--ef-ink); }
-.welfare-claim-form input::placeholder { color:var(--ef-ink-2); opacity:1; }
-.welfare-order-row { display:flex; justify-content:space-between; gap:20px; padding:16px 0; border-bottom:1px solid var(--ef-rule); }
-.welfare-order-row>div { min-width:0; }
-.welfare-order-row>div:last-child { text-align:right; flex-shrink:0; }
-.welfare-order-row code { overflow-wrap:anywhere; font-size:12px; }
-.welfare-center h3 { overflow-wrap:anywhere; }
-@media(max-width:600px) { .welfare-account { flex-direction:column; align-items:flex-start; gap:16px; } .welfare-reward-row { grid-template-columns:28px minmax(0,1fr) auto; gap:10px; } .welfare-reward-row>strong { grid-column:2; } .welfare-reward-row>.ef-btn { grid-column:3; grid-row:1/3; } }
+@media(max-width: 760px) {
+  .welfare-table, .welfare-table tbody, .welfare-table tr { display: block; width: 100%; min-width: 0; }
+  .welfare-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .welfare-table tr { padding-block: 10px; border-top: 2px solid var(--ef-ink); }
+  .welfare-table td, .welfare-table td:nth-child(2) {
+    display: grid; grid-template-columns: minmax(76px,35%) minmax(0,1fr); gap: 10px;
+    align-items: center; width: 100%; min-width: 0; max-width: none; text-align: end;
+    white-space: normal; padding: 9px 0;
+  }
+  .welfare-table td::before { content: attr(data-label); text-align: start; color: var(--ef-ink-2); font-size: 13px; }
+  .welfare-table td:last-child { border-bottom: 0; }
+  .welfare-table td > div { min-width: 0; }
+  .welfare-table td:has(.ef-btn) { grid-template-columns: 1fr; }
+  .welfare-table td:has(.ef-btn)::before { display: none; }
+  .welfare-table td:has(.ef-btn) > div { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+  .welfare-table .ef-btn { flex: 1; min-height: 44px; }
+  .welfare-table .ef-btn + .ef-btn { margin: 0; }
+  .welfare-table .welfare-copy { max-width: 100%; }
+}

@@ -71,7 +71,7 @@
         </div>
       </div>
 
-      <div class="card p-6">
+      <div class="card p-6 pt-usage-controls">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div v-if="activeTab === 'errors'" class="flex flex-1 flex-wrap items-end gap-4">
             <div class="w-full sm:w-auto sm:min-w-[220px]">

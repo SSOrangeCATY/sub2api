@@ -29,8 +29,8 @@
     </h3>
 
     <!-- Description -->
-    <p class="empty-state-description">
-      {{ description }}
+    <p v-if="description || message" class="empty-state-description">
+      {{ description || message }}
     </p>
 
     <!-- Action -->

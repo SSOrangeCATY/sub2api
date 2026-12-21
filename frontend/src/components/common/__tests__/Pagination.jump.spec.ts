@@ -35,4 +35,10 @@ describe('pagination jump input', () => {
     await wrapper.get('.btn').trigger('click')
     expect(wrapper.emitted('update:page')).toBeUndefined()
   })
+  it('keeps the next button disabled on a zero-result page', async () => {
+    const wrapper = mountPagination()
+    await wrapper.setProps({ total: 0 })
+    expect(wrapper.get('button[aria-label="pagination.next"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('input').attributes('max')).toBe('1')
+  })
 })

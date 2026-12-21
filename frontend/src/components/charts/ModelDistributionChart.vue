@@ -172,7 +172,7 @@
     </div>
     <div
       v-else-if="activeView === 'model_distribution'"
-      class="flex h-48 items-center justify-center text-sm text-gray-500 dark:text-gray-400"
+      class="pt-chart-empty"
     >
       {{ t('admin.dashboard.noDataAvailable') }}
     </div>
@@ -246,7 +246,7 @@
     </div>
     <div
       v-else
-      class="flex h-48 items-center justify-center text-sm text-gray-500 dark:text-gray-400"
+      class="pt-chart-empty"
     >
       {{ t('admin.dashboard.noDataAvailable') }}
     </div>
