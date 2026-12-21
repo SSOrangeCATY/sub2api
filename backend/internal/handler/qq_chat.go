@@ -17,6 +17,8 @@ import (
 
 // The local ChatLuna worker owns credentials. Never relay its raw response or errors.
 type qqChatOptions struct {
+	Endpoint       string  `json:"endpoint"`
+	BaseURL        string  `json:"base_url"`
 	Enabled        bool    `json:"enabled"`
 	DirectCommands bool    `json:"direct_commands"`
 	Model          string  `json:"model"`
@@ -88,16 +90,17 @@ func (h *QQWelfareHandler) Chat(c *gin.Context) {
 		return
 	}
 	if res.StatusCode != http.StatusOK {
-		response.BadRequest(c, "请检查群连接、密钥和聊天参数。")
+		response.BadRequest(c, "请检查群连接、API 端点、密钥和聊天参数。")
 		return
 	}
 	var output struct {
 		qqChatOptions
-		KeyConfigured bool  `json:"key_configured"`
-		Revision      int64 `json:"revision"`
-		Ready         bool  `json:"ready"`
-		GroupMatched  bool  `json:"group_matched"`
-		ReceivedPlain bool  `json:"received_plain"`
+		RequestURL    string `json:"request_url"`
+		KeyConfigured bool   `json:"key_configured"`
+		Revision      int64  `json:"revision"`
+		Ready         bool   `json:"ready"`
+		GroupMatched  bool   `json:"group_matched"`
+		ReceivedPlain bool   `json:"received_plain"`
 	}
 	if json.NewDecoder(io.LimitReader(res.Body, 16384)).Decode(&output) != nil {
 		response.InternalError(c, "聊天服务暂不可用。")
