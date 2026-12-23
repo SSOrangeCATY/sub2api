@@ -62,7 +62,7 @@ func readUpstreamState(ctx context.Context, db dbExec, lock bool) (*service.Upst
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	s.Groups = []service.UpstreamLocalGroup{}
 	for rows.Next() {
 		var g service.UpstreamLocalGroup
@@ -181,7 +181,7 @@ func loadUpstreamChannels(ctx context.Context, tx *sql.Tx) (map[int64]upstreamCh
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	channels := map[int64]upstreamChannel{}
 	for rows.Next() {
 		var c upstreamChannel

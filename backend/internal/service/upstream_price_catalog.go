@@ -66,7 +66,7 @@ func fetchUpstreamPrices(ctx context.Context, transport http.RoundTripper) ([]Up
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("model plaza HTTP %d", res.StatusCode)
 	}
