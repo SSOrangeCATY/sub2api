@@ -722,6 +722,7 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 			return nil, fmt.Errorf("failed to bind accounts to new group: %w", err)
 		}
 		group.AccountCount = int64(len(accountIDsToCopy))
+		s.recheckUpstreamPricing()
 	}
 
 	return group, nil
@@ -1330,6 +1331,7 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 		}
 	}
 
+	s.recheckUpstreamPricing()
 	return group, nil
 }
 
@@ -1422,6 +1424,7 @@ func (s *adminServiceImpl) deleteGroup(ctx context.Context, id int64, requireEmp
 		}
 	}
 
+	s.recheckUpstreamPricing()
 	return nil
 }
 

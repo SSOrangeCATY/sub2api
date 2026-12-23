@@ -581,6 +581,8 @@ export default {
 
   // Channel Status (user-facing read-only view)
   channelStatus: {
+    syncedGroups: 'Groups with synced prices',
+    syncedHint: 'Expand a group to see its priced models. Availability checks appear separately below.',
     title: 'Channel Status',
     description: 'Inspect channel availability, latency and recent status',
     searchPlaceholder: 'Search channels...',

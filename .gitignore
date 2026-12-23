@@ -149,6 +149,7 @@ docs/*
 !docs/BILLING_IDENTITY.md
 !docs/PLUGIN_DEVELOPMENT.md
 !docs/channel-monitor-v2-safe-defaults.md
+!docs/upstream-channel-pricing.md
 !docs/MONITOR_DRIVEN_FALLBACK.md
 !docs/codex-credits.md
 !docs/cyber-policy-account-disable.md

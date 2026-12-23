@@ -71,6 +71,7 @@ export interface AccountStatsPricingRule {
 }
 
 export interface Channel {
+  upstream_plaza_id?: number
   id: number
   name: string
   description: string
@@ -213,5 +214,57 @@ export async function syncPricingModels(platform: string): Promise<SyncPricingMo
   return data
 }
 
-const channelsAPI = { list, getById, create, update, remove, getModelDefaultPricing, syncPricingModels }
+export interface UpstreamPricingSettings {
+  enabled: boolean
+  version: number
+  mappings: Record<number, number>
+}
+
+export interface UpstreamGroup {
+  id: number
+  name: string
+  platform: string
+  rate: number
+  prices: ChannelModelPricing[]
+}
+
+export interface UpstreamLocalGroup {
+  id: number
+  name: string
+  platform: string
+  local_rate: number
+  has_overrides: boolean
+  account_count: number
+  matched_count: number
+  manual_channel: boolean
+  current_id: number
+  target_id: number
+  auto_id: number
+  reason: string
+}
+
+export interface UpstreamPricingState extends UpstreamPricingSettings {
+  last_success: string | null
+  last_attempt: string | null
+  failed: boolean
+  refresh_required: boolean
+  catalog: UpstreamGroup[]
+  groups: UpstreamLocalGroup[]
+}
+
+const upstreamPath = '/admin/channels/pricing/upstream'
+
+export async function upstreamPricing() {
+  return (await apiClient.get<UpstreamPricingState>(upstreamPath)).data
+}
+
+export async function refreshUpstreamPricing() {
+  return (await apiClient.post<UpstreamPricingState>(upstreamPath + '/refresh', {}, { timeout: 35000 })).data
+}
+
+export async function saveUpstreamPricing(settings: UpstreamPricingSettings) {
+  return (await apiClient.put<UpstreamPricingState>(upstreamPath, settings)).data
+}
+
+const channelsAPI = { upstreamPricing, refreshUpstreamPricing, saveUpstreamPricing, list, getById, create, update, remove, getModelDefaultPricing, syncPricingModels }
 export default channelsAPI

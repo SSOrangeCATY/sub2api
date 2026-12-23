@@ -39,6 +39,9 @@
             >
               <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
             </button>
+            <button class="btn btn-secondary" @click="showUpstream = true">
+              {{ t('admin.channels.upstream.title') }}
+            </button>
             <button @click="openCreateDialog" class="btn btn-primary">
               <Icon name="plus" size="md" class="mr-2" />
               {{ t('admin.channels.createChannel', 'Create Channel') }}
@@ -66,7 +69,11 @@
           </template>
 
           <template #cell-status="{ row }">
+            <span v-if="row.upstream_plaza_id" class="text-sm">
+              {{ t(row.status === 'active' ? 'admin.channels.statusActive' : 'admin.channels.statusDisabled') }}
+            </span>
             <Toggle
+              v-else
               :modelValue="row.status === 'active'"
               @update:modelValue="toggleChannelStatus(row)"
             />
@@ -97,7 +104,12 @@
           </template>
 
           <template #cell-actions="{ row }">
-            <div class="flex items-center gap-1">
+            <button
+              v-if="row.upstream_plaza_id"
+              class="btn btn-secondary btn-sm"
+              @click="showUpstream = true"
+            >{{ t('admin.channels.upstream.managed') }}</button>
+            <div v-else class="flex items-center gap-1">
               <button
                 @click="openEditDialog(row)"
                 class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-dark-700 dark:hover:text-primary-400"
@@ -137,6 +149,12 @@
         />
       </template>
     </TablePageLayout>
+
+    <UpstreamPricingDialog
+      v-if="showUpstream"
+      @close="showUpstream = false"
+      @changed="loadChannels"
+    />
 
     <!-- Create/Edit Dialog -->
     <BaseDialog
@@ -689,6 +707,7 @@ import Select from '@/components/common/Select.vue'
 import Icon from '@/components/icons/Icon.vue'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import Toggle from '@/components/common/Toggle.vue'
+import UpstreamPricingDialog from '@/components/admin/channel/UpstreamPricingDialog.vue'
 import PricingEntryCard from '@/components/admin/channel/PricingEntryCard.vue'
 import { getPersistedPageSize } from '@/composables/usePersistedPageSize'
 import { useKeyedDebouncedSearch } from '@/composables/useKeyedDebouncedSearch'
@@ -798,6 +817,7 @@ const sortState = reactive({
 })
 
 // Dialog state
+const showUpstream = ref(false)
 const showDialog = ref(false)
 const editingChannel = ref<Channel | null>(null)
 const submitting = ref(false)
