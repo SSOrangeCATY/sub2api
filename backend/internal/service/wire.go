@@ -1003,7 +1003,7 @@ var ProviderSet = wire.NewSet(
 	ProvideScheduledTestService,
 	ProvideScheduledTestRunnerService,
 	NewGroupCapacityService,
-	NewChannelService,
+	ProvideChannelService,
 	wire.Bind(new(ChannelCacheInvalidator), new(*ChannelService)),
 	NewModelPricingResolver,
 	NewModelPlazaService,
@@ -1111,6 +1111,12 @@ func ProvideChannelMonitorV2Service(repo ChannelMonitorV2Repository, settingServ
 	svc := NewChannelMonitorV2Service(repo)
 	svc.SetRuntimeReader(settingService)
 	return svc
+}
+
+func ProvideChannelService(repo ChannelRepository, groups GroupRepository, invalidator APIKeyAuthCacheInvalidator, pricing *PricingService, cache ChannelCachePubSub, upstream UpstreamPricingRepository) *ChannelService {
+	s := NewChannelService(repo, groups, invalidator, pricing, cache)
+	s.startUpstreamPricing(upstream)
+	return s
 }
 
 // ProvideChannelMonitorV2Aggregator starts the passive minute-rollup worker.

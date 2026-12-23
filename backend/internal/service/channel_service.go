@@ -161,6 +161,7 @@ type ChannelCachePubSub interface {
 
 // ChannelService 渠道管理服务
 type ChannelService struct {
+	upstream             *upstreamPricingWorker
 	repo                 ChannelRepository
 	groupRepo            GroupRepository
 	authCacheInvalidator APIKeyAuthCacheInvalidator
@@ -965,6 +966,9 @@ func (s *ChannelService) Update(ctx context.Context, id int64, input *UpdateChan
 		return nil, fmt.Errorf("get channel: %w", err)
 	}
 
+	if channel.UpstreamPlazaID != 0 {
+		return nil, ErrUpstreamChannelManaged
+	}
 	if err := s.applyUpdateInput(ctx, channel, input); err != nil {
 		return nil, err
 	}

@@ -12,6 +12,20 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestChannelMonitorV2SyncedModelsStayInTheirOwnGroups(t *testing.T) {
+	cfg := service.ChannelMonitorV2Config{Platforms: []service.ChannelMonitorV2PlatformConfig{
+		{Platform: "openai", Enabled: true, Models: []string{"manual"}, SyncedModels: []string{"a", "b"}},
+	}, Upstream: []service.UpstreamMonitorGroup{{Platform: "openai", GroupID: 1, Models: []string{"a"}}, {Platform: "openai", GroupID: 2, Models: []string{"b"}}}}
+	filter := service.ChannelMonitorV2Filter{}
+	require.Equal(t, []string{"manual", "a", "b"}, configuredChannelMonitorV2Models(cfg, "openai", filter))
+	require.Equal(t, []string{"manual", "a"}, configuredChannelMonitorV2GroupModels(cfg, "openai", 1, filter))
+	require.Equal(t, []string{"manual"}, configuredChannelMonitorV2GroupModels(cfg, "openai", 3, filter))
+	require.Equal(t, "b", channelMonitorV2DisplayModel(cfg, "openai", "b"))
+	require.Equal(t, service.ChannelMonitorV2OtherModel, channelMonitorV2DisplayModel(cfg, "openai", "c"))
+	cfg.Platforms[0].Models = nil
+	require.Equal(t, "c", channelMonitorV2DisplayModel(cfg, "openai", "c"))
+}
+
 func TestChannelMonitorV2DateBinOriginIsUTC(t *testing.T) {
 	require.Equal(t, "TIMESTAMPTZ '1970-01-01 00:00:00+00'", channelMonitorV2DateBinOrigin)
 	require.Equal(t, "date_bin($1::interval,m.bucket_start,TIMESTAMPTZ '1970-01-01 00:00:00+00')", channelMonitorV2DateBinExpr("m.bucket_start"))

@@ -360,6 +360,7 @@ func (s *adminServiceImpl) DuplicateAccount(ctx context.Context, id int64, actor
 	duplicate.AccountGroups = groups
 	duplicate.GroupIDs = groupIDs
 	AfterAccountCommit(ctx, func(context.Context) {
+		s.recheckUpstreamPricing()
 		s.invalidateOpenAIVideoOptInCache()
 	})
 	return duplicate, nil
@@ -655,6 +656,7 @@ func (s *adminServiceImpl) CreateAccount(ctx context.Context, input *CreateAccou
 	}
 
 	AfterAccountCommit(ctx, func(_ context.Context) {
+		s.recheckUpstreamPricing()
 		s.invalidateOpenAIVideoOptInCache()
 		// OAuth 账号：创建后异步设置隐私。
 		// 使用 Ensure（幂等）而非 Force：新建账号 Extra 为空时效果相同，但更安全。
@@ -1099,6 +1101,7 @@ func (s *adminServiceImpl) UpdateAccount(ctx context.Context, id int64, input *U
 		return nil, err
 	}
 	AfterAccountCommit(ctx, func(context.Context) {
+		s.recheckUpstreamPricing()
 		s.invalidateOpenAIVideoOptInCache()
 	})
 	return updated, nil
@@ -1457,6 +1460,7 @@ func (s *adminServiceImpl) BulkUpdateAccounts(ctx context.Context, input *BulkUp
 	}
 
 	AfterAccountCommit(ctx, func(context.Context) {
+		s.recheckUpstreamPricing()
 		s.invalidateOpenAIVideoOptInCache()
 	})
 	return result, nil
@@ -1593,6 +1597,7 @@ func (s *adminServiceImpl) DeleteAccount(ctx context.Context, id int64) error {
 		return err
 	}
 	AfterAccountCommit(ctx, func(context.Context) {
+		s.recheckUpstreamPricing()
 		s.invalidateOpenAIVideoOptInCache()
 	})
 	return nil
@@ -1816,6 +1821,7 @@ func (s *adminServiceImpl) CreateShadow(ctx context.Context, parentID int64, opt
 			return nil, fmt.Errorf("bind groups for spark shadow: %w", err)
 		}
 		shadow.GroupIDs = groupIDs
+		AfterAccountCommit(ctx, func(context.Context) { s.recheckUpstreamPricing() })
 	}
 
 	return shadow, nil

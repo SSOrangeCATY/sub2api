@@ -40,7 +40,15 @@ export interface UserMonitorView {
   latest_quota?: MonitorQuotaSnapshot | null
 }
 
+export interface SyncedMonitorGroup {
+  group_id: number
+  name: string
+  platform: string
+  models: string[]
+}
+
 export interface UserMonitorListResponse {
+  synced_groups?: SyncedMonitorGroup[]
   items: UserMonitorView[]
 }
 

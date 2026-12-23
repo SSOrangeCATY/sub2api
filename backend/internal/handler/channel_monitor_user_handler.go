@@ -7,6 +7,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/handler/admin"
 	"github.com/Wei-Shaw/sub2api/internal/handler/dto"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
+	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -14,6 +15,8 @@ import (
 
 // ChannelMonitorUserHandler 渠道监控用户只读 handler。
 type ChannelMonitorUserHandler struct {
+	channels       *service.ChannelService
+	keys           *service.APIKeyService
 	monitorService *service.ChannelMonitorService
 	settingService *service.SettingService
 }
@@ -23,9 +26,13 @@ type ChannelMonitorUserHandler struct {
 func NewChannelMonitorUserHandler(
 	monitorService *service.ChannelMonitorService,
 	settingService *service.SettingService,
+	channels *service.ChannelService,
+	keys *service.APIKeyService,
 ) *ChannelMonitorUserHandler {
 	return &ChannelMonitorUserHandler{
 		monitorService: monitorService,
+		channels:       channels,
+		keys:           keys,
 		settingService: settingService,
 	}
 }
@@ -172,7 +179,17 @@ func (h *ChannelMonitorUserHandler) List(c *gin.Context) {
 	for _, v := range views {
 		items = append(items, userMonitorViewToItem(v, includeQuota))
 	}
-	response.Success(c, gin.H{"items": items})
+	// Price availability is separate from active health checks. No probe or
+	// upstream credentials are needed and no synthetic uptime is reported.
+	synced := []service.UpstreamMonitorGroup{}
+	if subject, ok := middleware.GetAuthSubjectFromContext(c); ok && h.channels != nil && h.keys != nil {
+		synced, err = h.channels.SyncedMonitorGroups(c.Request.Context(), h.keys, subject.UserID, c.GetHeader("Accept-Language"))
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+	}
+	response.Success(c, gin.H{"items": items, "synced_groups": synced})
 }
 
 // GetStatus GET /api/v1/channel-monitors/:id/status
