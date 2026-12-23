@@ -121,8 +121,11 @@ func TestUpstreamPricingEligibility(t *testing.T) {
 	require.True(t, adaptive.matches())
 	mixed := a
 	mixed.ProtocolURLs = map[string]string{"responses": other.BaseURL}
-	for _, raw := range []string{"", "sourcesdata.com", "https://sourcesdata.com.example/v1", "https://othersourcesdata.com", "https://sourcesdata.com@other.example", "https://other.example/sourcesdata.com", "https://other.example@sourcesdata.com", "ftp://sourcesdata.com", "https://sub.sourcesdata.com"} {
+	for _, raw := range []string{"", "sourcesdata.com", "https://sourcesdata.com.example/v1", "https://othersourcesdata.com", "https://sourcesdata.com@other.example", "https://other.example/sourcesdata.com", "https://other.example@sourcesdata.com", "ftp://sourcesdata.com"} {
 		require.False(t, supplierURL(raw), raw)
+	}
+	for _, raw := range []string{"https://sourcesdata.com/v1", "https://api.sourcesdata.com/v1", "https://deep.api.sourcesdata.com/v1", "https://API.SOURCESDATA.COM:443/v1."} {
+		require.True(t, supplierURL(raw), raw)
 	}
 	state := UpstreamPricingState{UpstreamPricingSettings: UpstreamPricingSettings{Enabled: true, Mappings: map[int64]int64{3: 325, 4: 325, 5: -1, 8: 325, 9: 325}},
 		Catalog: []UpstreamPriceGroup{{ID: 325, Name: "Example", Platform: "openai"}, {ID: 30, Name: "Other", Platform: "openai"}},
