@@ -586,6 +586,8 @@ export default {
 
   // Channel Status (user-facing read-only view)
   channelStatus: {
+    syncedGroups: '已同步价格的渠道分组',
+    syncedHint: '展开查看已配置单价的模型。下方监控项单独显示可用性。',
     title: '渠道状态',
     description: '查看渠道可用性、延迟和近期状态',
     searchPlaceholder: '搜索渠道...',

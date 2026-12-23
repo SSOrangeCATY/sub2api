@@ -117,6 +117,7 @@ type accountStatsPricingRuleRequest struct {
 }
 
 type channelResponse struct {
+	UpstreamPlazaID            int64                             `json:"upstream_plaza_id,omitempty"`
 	ID                         int64                             `json:"id"`
 	Name                       string                            `json:"name"`
 	Description                string                            `json:"description"`
@@ -201,17 +202,18 @@ func channelToResponse(ch *service.Channel) *channelResponse {
 		return nil
 	}
 	resp := &channelResponse{
-		ID:             ch.ID,
-		Name:           ch.Name,
-		Description:    ch.Description,
-		Status:         ch.Status,
-		RestrictModels: ch.RestrictModels,
-		Features:       ch.Features,
-		FeaturesConfig: ch.FeaturesConfig,
-		GroupIDs:       ch.GroupIDs,
-		ModelMapping:   ch.ModelMapping,
-		CreatedAt:      ch.CreatedAt.Format("2006-01-02T15:04:05Z"),
-		UpdatedAt:      ch.UpdatedAt.Format("2006-01-02T15:04:05Z"),
+		UpstreamPlazaID: ch.UpstreamPlazaID,
+		ID:              ch.ID,
+		Name:            ch.Name,
+		Description:     ch.Description,
+		Status:          ch.Status,
+		RestrictModels:  ch.RestrictModels,
+		Features:        ch.Features,
+		FeaturesConfig:  ch.FeaturesConfig,
+		GroupIDs:        ch.GroupIDs,
+		ModelMapping:    ch.ModelMapping,
+		CreatedAt:       ch.CreatedAt.Format("2006-01-02T15:04:05Z"),
+		UpdatedAt:       ch.UpdatedAt.Format("2006-01-02T15:04:05Z"),
 	}
 	resp.BillingModelSource = ch.BillingModelSource
 	if resp.GroupIDs == nil {
@@ -427,6 +429,42 @@ func accountStatsPricingRuleRequestToService(r accountStatsPricingRuleRequest) s
 }
 
 // --- Handlers ---
+
+func (h *ChannelHandler) UpstreamPricing(c *gin.Context) {
+	state, err := h.channelService.ReadUpstreamPricing(c.Request.Context())
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, state)
+}
+
+func (h *ChannelHandler) RefreshUpstreamPricing(c *gin.Context) {
+	state, err := h.channelService.RefreshUpstreamPricing(c.Request.Context())
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, state)
+}
+
+func (h *ChannelHandler) SaveUpstreamPricing(c *gin.Context) {
+	var input struct {
+		Enabled  *bool           `json:"enabled" binding:"required"`
+		Mappings map[int64]int64 `json:"mappings" binding:"required"`
+		Version  int64           `json:"version" binding:"required,min=1"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil {
+		response.BadRequest(c, "Invalid upstream pricing settings")
+		return
+	}
+	state, err := h.channelService.SaveUpstreamPricing(c.Request.Context(), service.UpstreamPricingSettings{Enabled: *input.Enabled, Mappings: input.Mappings, Version: input.Version})
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, state)
+}
 
 // List handles listing channels with pagination
 // GET /api/v1/admin/channels

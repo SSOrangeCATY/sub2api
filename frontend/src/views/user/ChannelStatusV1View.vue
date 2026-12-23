@@ -11,6 +11,18 @@
     />
 
     <MonitorFallbackRoutes audience="user" />
+    <section v-if="syncedGroups.length" class="card mb-4 space-y-2 p-4">
+      <h2 class="font-semibold">{{ t('channelStatus.syncedGroups') }}</h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t('channelStatus.syncedHint') }}</p>
+      <details v-for="group in syncedGroups" :key="group.group_id" class="text-sm">
+        <summary class="cursor-pointer py-1 font-medium">
+          {{ group.name }} · {{ group.platform }} · {{ group.models.length }}
+        </summary>
+        <div class="flex flex-wrap gap-2 py-2">
+          <span v-for="model in group.models" :key="model" class="rounded bg-gray-100 px-2 py-1 dark:bg-dark-700">{{ model }}</span>
+        </div>
+      </details>
+    </section>
     <MonitorCardGrid
       :items="items"
       :window="currentWindow"
@@ -37,6 +49,7 @@ import { extractApiErrorMessage } from '@/utils/apiError'
 import {
   list as listChannelMonitorViews,
   status as fetchChannelMonitorDetail,
+  type SyncedMonitorGroup,
   type UserMonitorView,
   type UserMonitorDetail,
 } from '@/api/channelMonitor'
@@ -56,6 +69,7 @@ const appStore = useAppStore()
 
 // ── State ──
 const items = ref<UserMonitorView[]>([])
+const syncedGroups = ref<SyncedMonitorGroup[]>([])
 const loading = ref(false)
 const currentWindow = ref<MonitorWindow>('7d')
 const detailCache = reactive<Record<number, UserMonitorDetail>>({})
@@ -98,6 +112,7 @@ async function reload(silent = false) {
     const res = await listChannelMonitorViews({ signal: ctrl.signal })
     if (ctrl.signal.aborted || abortController !== ctrl) return
     items.value = res.items || []
+    syncedGroups.value = res.synced_groups || []
   } catch (err: unknown) {
     const e = err as { name?: string; code?: string }
     if (e?.name === 'AbortError' || e?.code === 'ERR_CANCELED') return

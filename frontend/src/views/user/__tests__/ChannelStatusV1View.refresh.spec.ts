@@ -24,6 +24,20 @@ beforeEach(() => { vi.useFakeTimers(); localStorage.clear(); list.mockReset().mo
 afterEach(() => { wrapper?.unmount(); vi.useRealTimers(); localStorage.clear() })
 
 describe('channel monitor refresh interval', () => {
+  it('shows synchronized groups separately and removes obsolete entries on refresh', async () => {
+    list.mockResolvedValueOnce({
+      items: [],
+      synced_groups: [{ group_id: 2, name: 'Sample group', platform: 'openai', models: ['example-model'] }]
+    })
+    wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.get('summary').text()).toContain('Sample group')
+    expect(wrapper.get('details').text()).toContain('example-model')
+    await wrapper.get('.refresh').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('details').exists()).toBe(false)
+  })
+
   it('keeps automatic refresh disabled after reopening the page', async () => {
     wrapper = mountView(); await flushPromises()
     await wrapper.get('.disable').trigger('click')

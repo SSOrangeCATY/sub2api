@@ -327,7 +327,7 @@ func quoteAccountUpstreamModel(account *Account, model string) string {
 	return account.GetMappedModel(model)
 }
 
-func scaleQuotedPrices(p *ChannelModelPricing, rate float64) bool {
+func scaleChannelUnitPrices(p *ChannelModelPricing, rate float64) bool {
 	if math.IsNaN(rate) || math.IsInf(rate, 0) || rate < 0 {
 		return false
 	}
@@ -336,7 +336,7 @@ func scaleQuotedPrices(p *ChannelModelPricing, rate float64) bool {
 			return true
 		}
 		n := **value * rate
-		if math.IsNaN(n) || math.IsInf(n, 0) || n < 0 {
+		if **value < 0 || math.IsNaN(n) || math.IsInf(n, 0) {
 			return false
 		}
 		*value = &n
@@ -356,6 +356,13 @@ func scaleQuotedPrices(p *ChannelModelPricing, rate float64) bool {
 				return false
 			}
 		}
+	}
+	return true
+}
+
+func scaleQuotedPrices(p *ChannelModelPricing, rate float64) bool {
+	if !scaleChannelUnitPrices(p, rate) {
+		return false
 	}
 	// Rule matching lists are internal metadata; do not participate in public
 	// deduplication or reveal how individual supplier accounts were selected.

@@ -21,20 +21,23 @@ func NewChannelMonitorV2Repository(db *sql.DB) service.ChannelMonitorV2Repositor
 
 func (r *channelMonitorV2Repository) GetConfig(ctx context.Context) (*service.ChannelMonitorV2Config, error) {
 	var cfg service.ChannelMonitorV2Config
-	var platforms, thresholds []byte
+	var platforms, thresholds, upstream []byte
 	err := r.db.QueryRowContext(ctx, `
 		SELECT version, enabled, refresh_interval_seconds, platforms, group_ids,
 		       COALESCE(ignored_error_categories, '{}'),
 		       COALESCE(health_thresholds, '{}'::jsonb),
-		       updated_at, updated_by
+		       updated_at, updated_by, (SELECT monitor_scope FROM upstream_channel_pricing WHERE id=1)
 		FROM channel_monitor_v2_config WHERE id = 1`).Scan(
 		&cfg.Version, &cfg.Enabled, &cfg.RefreshIntervalSeconds, &platforms,
 		pq.Array(&cfg.GroupIDs), pq.Array(&cfg.IgnoredErrorCategories),
 		&thresholds,
-		&cfg.UpdatedAt, &cfg.UpdatedBy,
+		&cfg.UpdatedAt, &cfg.UpdatedBy, &upstream,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("get channel monitor v2 config: %w", err)
+	}
+	if err := json.Unmarshal(upstream, &cfg.Upstream); err != nil {
+		return nil, err
 	}
 	if err := json.Unmarshal(platforms, &cfg.Platforms); err != nil {
 		return nil, fmt.Errorf("decode channel monitor v2 platforms: %w", err)
@@ -158,16 +161,17 @@ func (r *channelMonitorV2Repository) GetDimensions(ctx context.Context, filter s
 	groupCounts := map[int64]groupValue{}
 	for _, platform := range channelMonitorV2EnabledPlatforms(cfg) {
 		platformCounts[platform] += 0
-		for _, p := range cfg.Platforms {
-			if p.Platform != platform || len(p.Models) == 0 {
-				continue
-			}
-			for _, model := range p.Models {
-				modelCounts[platform+"\x00"+model] = modelValue{platform: platform, count: 0}
-			}
+		for _, model := range configuredChannelMonitorV2Models(cfg, platform, catalogFilter) {
+			modelCounts[platform+"\x00"+model] = modelValue{platform: platform, count: 0}
 		}
 	}
-	groupInfo, err := r.loadChannelMonitorV2GroupInfo(ctx, configuredChannelMonitorV2GroupIDs(catalogFilter, cfg))
+	catalogIDs := configuredChannelMonitorV2GroupIDs(catalogFilter, cfg)
+	if len(catalogIDs) == 0 && !catalogFilter.RestrictGroups {
+		for _, g := range cfg.Upstream {
+			catalogIDs = append(catalogIDs, g.GroupID)
+		}
+	}
+	groupInfo, err := r.loadChannelMonitorV2GroupInfo(ctx, catalogIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -549,7 +553,14 @@ func seedChannelMonitorV2MatrixAccumulators(filter service.ChannelMonitorV2Filte
 					continue
 				}
 			}
-			for _, model := range models {
+			groupModels := models
+			if groupBy == service.ChannelMonitorV2GroupByPlatformGroupModel && len(cfg.Upstream) > 0 {
+				groupModels = configuredChannelMonitorV2GroupModels(cfg, platform, groupID, filter)
+				if len(groupModels) == 0 {
+					groupModels = []string{""}
+				}
+			}
+			for _, model := range groupModels {
 				key := channelMonitorV2MatrixKey{platform: platform}
 				if needsGroup {
 					key.groupID = groupID
@@ -567,12 +578,33 @@ func seedChannelMonitorV2MatrixAccumulators(filter service.ChannelMonitorV2Filte
 }
 
 func configuredChannelMonitorV2Models(cfg service.ChannelMonitorV2Config, platform string, filter service.ChannelMonitorV2Filter) []string {
+	return configuredChannelMonitorV2GroupModels(cfg, platform, 0, filter)
+}
+
+// Seed a synced model only for its bound groups, never the other groups on
+// the same platform. An empty manual list still allows all observed traffic.
+func configuredChannelMonitorV2GroupModels(cfg service.ChannelMonitorV2Config, platform string, groupID int64, filter service.ChannelMonitorV2Filter) []string {
 	models := []string{}
 	for _, p := range cfg.Platforms {
 		if p.Platform != platform {
 			continue
 		}
 		models = append(models, p.Models...)
+		synced := p.SyncedModels
+		if groupID != 0 {
+			synced = nil
+			for _, g := range cfg.Upstream {
+				if g.GroupID == groupID && g.Platform == platform {
+					synced = g.Models
+					break
+				}
+			}
+		}
+		for _, model := range synced {
+			if !containsString(p.Models, model) {
+				models = append(models, model)
+			}
+		}
 		break
 	}
 	if len(filter.Models) > 0 {
@@ -1208,7 +1240,7 @@ func channelMonitorV2DisplayModel(cfg service.ChannelMonitorV2Config, platform, 
 		}
 		// Empty allow-list: surface every real model instead of dumping into __other__.
 		// Operators opt into the named + __other__ split only by listing models.
-		if len(p.Models) == 0 {
+		if len(p.Models) == 0 || containsString(p.SyncedModels, model) {
 			return model
 		}
 		for _, selected := range p.Models {

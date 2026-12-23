@@ -143,6 +143,7 @@ func provideCleanup(
 	paymentOrderExpiry *service.PaymentOrderExpiryService,
 	channelMonitorRunner *service.ChannelMonitorRunner,
 	channelMonitorV2Aggregator *service.ChannelMonitorV2Aggregator,
+	channelService *service.ChannelService,
 	quotaFlusher *service.UserPlatformQuotaUsageFlusher,
 	upstreamBillingProbe *service.UpstreamBillingProbeService,
 	ollamaCloudUsage *service.OllamaCloudUsageService,
@@ -197,6 +198,7 @@ func provideCleanup(
 		paymentOrderExpiry,
 		channelMonitorRunner,
 		channelMonitorV2Aggregator,
+		channelService,
 		quotaFlusher,
 		upstreamBillingProbe,
 		ollamaCloudUsage,
@@ -253,6 +255,7 @@ func provideAppLifecycle(
 	paymentOrderExpiry *service.PaymentOrderExpiryService,
 	channelMonitorRunner *service.ChannelMonitorRunner,
 	channelMonitorV2Aggregator *service.ChannelMonitorV2Aggregator,
+	channelService *service.ChannelService,
 	quotaFlusher *service.UserPlatformQuotaUsageFlusher,
 	upstreamBillingProbe *service.UpstreamBillingProbeService,
 	ollamaCloudUsage *service.OllamaCloudUsageService,
@@ -393,6 +396,10 @@ func provideAppLifecycle(
 			if paymentOrderExpiry != nil {
 				paymentOrderExpiry.Stop()
 			}
+			return nil
+		}},
+		{"UpstreamChannelPricing", func() error {
+			channelService.StopUpstreamPricing()
 			return nil
 		}},
 		{"ChannelMonitorV2Aggregator", func() error {

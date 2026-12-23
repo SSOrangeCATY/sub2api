@@ -31,12 +31,14 @@ const (
 )
 
 type ChannelMonitorV2PlatformConfig struct {
-	Platform string   `json:"platform"`
-	Enabled  bool     `json:"enabled"`
-	Models   []string `json:"models"`
+	SyncedModels []string `json:"-"`
+	Platform     string   `json:"platform"`
+	Enabled      bool     `json:"enabled"`
+	Models       []string `json:"models"`
 }
 
 type ChannelMonitorV2Config struct {
+	Upstream               []UpstreamMonitorGroup           `json:"-"`
 	Version                int                              `json:"version"`
 	Enabled                bool                             `json:"enabled"`
 	RefreshIntervalSeconds int                              `json:"refresh_interval_seconds"`
@@ -421,7 +423,7 @@ func (s *ChannelMonitorV2Service) GetConfig(ctx context.Context) (*ChannelMonito
 	return s.repo.GetConfig(ctx)
 }
 
-func (s *ChannelMonitorV2Service) getEnabledConfig(ctx context.Context) (*ChannelMonitorV2Config, error) {
+func (s *ChannelMonitorV2Service) getEnabledConfig(ctx context.Context, filter ChannelMonitorV2Filter) (*ChannelMonitorV2Config, error) {
 	cfg, err := s.repo.GetConfig(ctx)
 	if err != nil {
 		return nil, err
@@ -429,7 +431,9 @@ func (s *ChannelMonitorV2Service) getEnabledConfig(ctx context.Context) (*Channe
 	if cfg == nil || !cfg.Enabled {
 		return nil, ErrChannelMonitorDisabled
 	}
-	return cfg, nil
+	view := *cfg
+	view.includeUpstream(filter)
+	return &view, nil
 }
 
 func (s *ChannelMonitorV2Service) UpdateConfig(ctx context.Context, cfg ChannelMonitorV2Config, expectedVersion int, actorID int64) (*ChannelMonitorV2Config, error) {
@@ -470,7 +474,7 @@ func (s *ChannelMonitorV2Service) ParseFilter(rangeValue string, platforms, mode
 }
 
 func (s *ChannelMonitorV2Service) Dimensions(ctx context.Context, filter ChannelMonitorV2Filter) (*ChannelMonitorV2Dimensions, error) {
-	cfg, err := s.getEnabledConfig(ctx)
+	cfg, err := s.getEnabledConfig(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -485,7 +489,7 @@ func (s *ChannelMonitorV2Service) Dimensions(ctx context.Context, filter Channel
 }
 
 func (s *ChannelMonitorV2Service) Snapshot(ctx context.Context, filter ChannelMonitorV2Filter, admin bool) (*ChannelMonitorV2Snapshot, error) {
-	cfg, err := s.getEnabledConfig(ctx)
+	cfg, err := s.getEnabledConfig(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -500,7 +504,7 @@ func (s *ChannelMonitorV2Service) Snapshot(ctx context.Context, filter ChannelMo
 }
 
 func (s *ChannelMonitorV2Service) Models(ctx context.Context, filter ChannelMonitorV2Filter, admin bool) (*ChannelMonitorV2List[ChannelMonitorV2ModelRow], error) {
-	cfg, err := s.getEnabledConfig(ctx)
+	cfg, err := s.getEnabledConfig(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -521,7 +525,7 @@ func (s *ChannelMonitorV2Service) Matrix(ctx context.Context, filter ChannelMoni
 	if !groupBy.Valid() {
 		return nil, fmt.Errorf("%w: %s", ErrChannelMonitorV2InvalidGroupBy, groupBy)
 	}
-	cfg, err := s.getEnabledConfig(ctx)
+	cfg, err := s.getEnabledConfig(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -570,7 +574,7 @@ func (s *ChannelMonitorV2Service) Errors(ctx context.Context, filter ChannelMoni
 // Non-admin callers receive category rates + ignored flags only: absolute Count
 // is zeroed and Details (upstream messages / status codes / volume) are omitted.
 func (s *ChannelMonitorV2Service) ErrorsForViewer(ctx context.Context, filter ChannelMonitorV2Filter, admin bool) (*ChannelMonitorV2List[ChannelMonitorV2ErrorRow], error) {
-	cfg, err := s.getEnabledConfig(ctx)
+	cfg, err := s.getEnabledConfig(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -623,10 +627,12 @@ func redactChannelMonitorV2PublicConfig(cfg *ChannelMonitorV2Config) {
 		return
 	}
 	cfg.GroupIDs = nil
+	cfg.Upstream = nil
 	cfg.IgnoredErrorCategories = nil
 	cfg.UpdatedBy = nil
 	for i := range cfg.Platforms {
 		cfg.Platforms[i].Models = nil
+		cfg.Platforms[i].SyncedModels = nil
 	}
 }
 
@@ -660,7 +666,7 @@ func redactChannelMonitorV2Metric(m *ChannelMonitorV2Metric, hideThroughput bool
 }
 
 func (s *ChannelMonitorV2Service) Users(ctx context.Context, filter ChannelMonitorV2Filter, viewerID int64, admin bool) (*ChannelMonitorV2List[ChannelMonitorV2UserRow], error) {
-	cfg, err := s.getEnabledConfig(ctx)
+	cfg, err := s.getEnabledConfig(ctx, filter)
 	if err != nil {
 		return nil, err
 	}

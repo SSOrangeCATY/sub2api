@@ -48,6 +48,7 @@ const (
 
 // Channel 渠道实体
 type Channel struct {
+	UpstreamPlazaID    int64
 	ID                 int64
 	Name               string
 	Description        string
