@@ -53,8 +53,11 @@ type UpstreamLocalGroup struct {
 
 func supplierURL(raw string) bool {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.User == nil &&
-		strings.EqualFold(strings.TrimSuffix(u.Hostname(), "."), UpstreamPriceDomain)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil {
+		return false
+	}
+	host := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(u.Hostname()), "."))
+	return host == UpstreamPriceDomain || strings.HasSuffix(host, "."+UpstreamPriceDomain)
 }
 
 func (a UpstreamPriceAccount) matches() bool {
