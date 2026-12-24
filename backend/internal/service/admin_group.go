@@ -891,6 +891,7 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 
 	// 渠道缓存里存了 groupID → platform 的映射，改了平台要让它失效（见函数末尾）
 	previousPlatform := group.Platform
+	previousAccountRateMode := group.AccountRateMode
 	previousGroupType := group.GroupType
 	previousMonitorFallbackIDs := slices.Clone(group.FallbackGroupIDs)
 
@@ -1259,7 +1260,8 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	// 平台变了就失效渠道缓存：该缓存持有 groupID → platform，而渠道定价 / 模型映射 /
 	// 模型白名单都按平台严格隔离。不失效的话，缓存最长 10 分钟仍按旧平台匹配，
 	// 期间定价查不到会静默回落到 LiteLLM 价格表、映射与白名单也不生效。
-	if group.Platform != previousPlatform && s.channelCacheInvalidator != nil {
+	// 分组倍率模式也决定自动渠道使用原价还是实付价。
+	if (group.Platform != previousPlatform || group.AccountRateMode != previousAccountRateMode) && s.channelCacheInvalidator != nil {
 		s.channelCacheInvalidator.InvalidateCache()
 	}
 

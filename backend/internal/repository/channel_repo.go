@@ -366,8 +366,53 @@ func (r *channelRepository) ListAll(ctx context.Context) ([]service.Channel, err
 		channels[i].ModelPricing = pricingMap[channels[i].ID]
 		channels[i].AccountStatsPricingRules = statsRulesMap[channels[i].ID]
 	}
+	if err := r.enrichManagedUpstreamPricing(ctx, channels); err != nil {
+		return nil, err
+	}
 
 	return channels, nil
+}
+
+// Only linked fixed/percent groups use the supplier's raw prices. A legacy
+// snapshot without base_prices continues using the last good published card
+// until the worker successfully refreshes it.
+func (r *channelRepository) enrichManagedUpstreamPricing(ctx context.Context, channels []service.Channel) error {
+	managed := make(map[int64]*service.Channel)
+	for i := range channels {
+		ch := &channels[i]
+		if ch.UpstreamPlazaID != 0 && len(ch.GroupIDs) > 0 {
+			managed[ch.UpstreamPlazaID] = ch
+		}
+	}
+	if len(managed) == 0 {
+		return nil
+	}
+	rows, err := r.db.QueryContext(ctx, `
+        SELECT c.upstream_plaza_id, p->'base_prices',
+               ARRAY(SELECT cg.group_id FROM channel_groups cg JOIN groups g ON g.id=cg.group_id
+                     WHERE cg.channel_id=c.id AND g.account_rate_mode IN ('fixed','percent') AND g.deleted_at IS NULL)
+        FROM upstream_channel_pricing u CROSS JOIN LATERAL jsonb_array_elements(u.catalog) p
+        JOIN channels c ON c.upstream_plaza_id=(p->>'id')::bigint
+        WHERE u.id=1 AND u.enabled AND p->'base_prices' IS NOT NULL`)
+	if err != nil {
+		return fmt.Errorf("load upstream pricing basis: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var id int64
+		var raw []byte
+		var groups []int64
+		if err := rows.Scan(&id, &raw, pq.Array(&groups)); err != nil {
+			return fmt.Errorf("scan upstream pricing basis: %w", err)
+		}
+		if ch := managed[id]; ch != nil && len(groups) > 0 {
+			if err := json.Unmarshal(raw, &ch.UpstreamBasePrices); err != nil {
+				return fmt.Errorf("decode upstream base prices: %w", err)
+			}
+			ch.UpstreamBaseGroupIDs = groups
+		}
+	}
+	return rows.Err()
 }
 
 // --- 批量加载辅助方法 ---

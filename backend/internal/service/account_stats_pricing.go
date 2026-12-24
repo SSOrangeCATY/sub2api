@@ -11,7 +11,7 @@ import (
 //
 // 优先级（先命中为准）：
 //  1. 自定义规则（始终尝试，不依赖 ApplyPricingToAccountStats 开关）
-//  2. ApplyPricingToAccountStats 启用时，直接使用本次请求的客户计费（倍率前的 totalCost）
+//  2. 自动加价组采用上游模型原价。其他渠道在 ApplyPricingToAccountStats 启用时，直接使用本次请求的客户计费（倍率前的 totalCost）
 //  3. 模型定价文件（LiteLLM）中上游模型的默认价格
 //  4. nil → 走默认公式（total_cost × account_rate_multiplier）
 //
@@ -57,8 +57,8 @@ func resolveAccountStatsCost(
 	if cost := tryCustomRules(channel, accountID, groupID, platform, upstreamModel, tokens, requestCount, pricingAt, reasoningEffort); cost != nil {
 		return cost
 	}
-	if channel.UpstreamPlazaID != 0 {
-		if cost := tryAutomaticChannelPricing(channelService, billingService, groupID, upstreamModel, tokens, requestCount, serviceTier, pricingAt, reasoningEffort); cost != nil {
+	if channel.useUpstreamBase {
+		if cost := tryAutomaticChannelPricing(ctx, channelService, billingService, groupID, upstreamModel, tokens, requestCount, serviceTier, pricingAt, reasoningEffort, longContextPricingEnabled, upstreamPriceFactor); cost != nil {
 			return cost
 		}
 	}
@@ -84,21 +84,29 @@ func resolveAccountStatsCost(
 	return nil
 }
 
-func tryAutomaticChannelPricing(channelService *ChannelService, billingService *BillingService, groupID int64, model string, tokens UsageTokens, requestCount int, serviceTier string, pricingAt time.Time, reasoningEffort string) *float64 {
-	if channelService == nil || billingService == nil || strings.TrimSpace(model) == "" {
+// Leave Group unset to exclude sales overrides. AccountStatsCost is recorded
+// before the account multiplier and uses the account's long-context policy.
+func tryAutomaticChannelPricing(ctx context.Context, cs *ChannelService, bs *BillingService, groupID int64, model string,
+	tokens UsageTokens, requestCount int, serviceTier string, pricingAt time.Time, reasoningEffort string, long bool, factor float64) *float64 {
+	if bs == nil {
 		return nil
 	}
-	resolver := NewModelPricingResolver(channelService, billingService)
-	resolved := resolver.Resolve(context.Background(), PricingInput{Model: model, GroupID: &groupID})
+	resolver := NewModelPricingResolver(cs, bs)
+	resolved := resolver.Resolve(ctx, PricingInput{Model: model, GroupID: &groupID})
 	if resolved == nil || resolved.Source != PricingSourceChannel {
 		return nil
 	}
-	if requestCount <= 0 {
-		requestCount = 1
-	}
-	cost, err := billingService.CalculateCostUnified(CostInput{Ctx: context.Background(), Model: model, GroupID: &groupID, Tokens: tokens, RequestCount: requestCount, RateMultiplier: 1, PricingAt: pricingAt, ServiceTier: normalizeBillingServiceTier(serviceTier), ReasoningEffort: reasoningEffort, Resolver: resolver, Resolved: resolved})
+	resolved.longContextPricingEnabled = long
+	cost, err := bs.CalculateCostUnified(CostInput{
+		Ctx: ctx, Model: model, GroupID: &groupID, Tokens: tokens, RequestCount: max(requestCount, 1),
+		RateMultiplier: 1, PricingAt: pricingAt, ServiceTier: normalizeBillingServiceTier(serviceTier),
+		ReasoningEffort: reasoningEffort, Resolver: resolver, Resolved: resolved,
+	})
 	if err != nil || cost == nil || cost.TotalCost < 0 {
 		return nil
+	}
+	if factor > 0 {
+		cost.TotalCost *= factor
 	}
 	return &cost.TotalCost
 }
@@ -460,21 +468,29 @@ func applyAccountStatsCostWithTurns(
 		}
 		break
 	}
-	if channel.UpstreamPlazaID != 0 && bs != nil {
-		var sum float64
-		var any bool
+	if channel.useUpstreamBase && bs != nil {
+		card := cs.GetChannelModelPricing(ctx, groupID, model)
+		if card != nil && card.BillingMode != "" && card.BillingMode != BillingModeToken {
+			applyAccountStatsCost(ctx, usageLog, cs, bs, accountID, groupID, upstreamModel, requestedModel,
+				tokens, totalCost, pricingAt, longContextPricingEnabled, upstreamPriceFactor, additiveCosts...)
+			return
+		}
+		sum := additiveCost
+		complete := true
 		for _, turn := range turnUsages {
 			turnTier := serviceTier
 			if turn.HasBillingServiceTier {
 				turnTier = turn.BillingServiceTier
 			}
-			if c := tryAutomaticChannelPricing(cs, bs, groupID, model, turn.billingUsageTokens(), 1, turnTier, pricingAt, reasoningEffort); c != nil {
-				sum += *c
-				any = true
+			c := tryAutomaticChannelPricing(ctx, cs, bs, groupID, model, turn.billingUsageTokens(), 1, turnTier,
+				pricingAt, reasoningEffort, longContextPricingEnabled, upstreamPriceFactor)
+			if c == nil {
+				complete = false
+				break
 			}
+			sum += *c
 		}
-		if any {
-			sum += additiveCost
+		if complete {
 			usageLog.AccountStatsCost = &sum
 			return
 		}

@@ -1044,18 +1044,6 @@ func TestResolveAccountStatsCost_AllMiss_ReturnsNil(t *testing.T) {
 	require.Nil(t, result)
 }
 
-func TestResolveAccountStatsCost_AutomaticChannelUsesRawChannelCard(t *testing.T) {
-	input, output := 0.01, 0.02
-	channel := &Channel{ID: 1, Status: StatusActive, UpstreamPlazaID: 325, ModelPricing: []ChannelModelPricing{{Platform: PlatformOpenAI, Models: []string{"gpt-6.2-sol"}, InputPrice: &input, OutputPrice: &output}}}
-	cs := newTestChannelServiceForStats(t, channel, 10, PlatformOpenAI)
-	cache := cs.cache.Load().(*channelCache)
-	expandPricingToCache(cache, channel, 10, PlatformOpenAI)
-	bs := NewBillingService(&config.Config{}, nil)
-	got := resolveAccountStatsCost(context.Background(), cs, bs, 1, 10, "gpt-6.2-sol", UsageTokens{InputTokens: 100, OutputTokens: 50}, 1, 999, "", time.Time{}, true, 1)
-	require.NotNil(t, got)
-	require.InDelta(t, 2.0, *got, 1e-12)
-}
-
 func TestResolveAccountStatsCost_NilBillingService_SkipsLiteLLM(t *testing.T) {
 	channel := &Channel{
 		ID:                         1,
@@ -1289,4 +1277,84 @@ func newTestChannelServiceForStats(t *testing.T, channel *Channel, groupID int64
 	cache.loadedAt = time.Now()
 	cs.cache.Store(cache)
 	return cs
+}
+
+func TestUpstreamPricingSettlementAndQuotes(t *testing.T) {
+	const model = "claude-sonnet-4"
+	ctx := context.Background()
+	raw := ChannelModelPricing{Platform: PlatformOpenAI, Models: []string{model}, BillingMode: BillingModeToken, InputPrice: float64Ptr(.01), OutputPrice: float64Ptr(.02)}
+	paid := raw.Clone()
+	require.True(t, scaleChannelUnitPrices(&paid, .07))
+	ch := Channel{ID: 1, Status: StatusActive, UpstreamPlazaID: 325, GroupIDs: []int64{10, 11}, BillingModelSource: BillingModelSourceUpstream,
+		ModelPricing: []ChannelModelPricing{paid}, UpstreamBasePrices: []ChannelModelPricing{raw}, UpstreamBaseGroupIDs: []int64{10}}
+	cs := &ChannelService{}
+	cs.cache.Store(populateChannelCache([]Channel{ch}, map[int64]string{10: PlatformOpenAI, 11: PlatformOpenAI}))
+	for _, tc := range []struct {
+		mode, identity                       string
+		id                                   int64
+		rate, wantBase, wantCost, wantCharge float64
+	}{
+		{"fixed", BillingIdentityStandard, 10, .10, 1, .07, .10},
+		{"fixed", BillingIdentityPurchase, 10, .10, 1, .07, .07},
+		{"manual", BillingIdentityStandard, 11, 1.5, .07, .035, .105},
+	} {
+		t.Run(tc.mode+"/"+tc.identity, func(t *testing.T) {
+			logs := &openAIRecordUsageLogRepoStub{inserted: true}
+			debits := &openAIRecordUsageBillingRepoStub{}
+			svc := newOpenAIRecordUsageServiceWithBillingRepoForTest(logs, debits, &openAIRecordUsageUserRepoStub{}, &openAIRecordUsageSubRepoStub{}, nil)
+			svc.billingService = newTestBillingServiceWithPrices(map[string]*ModelPricing{model: {InputPricePerToken: .005}})
+			svc.channelService = cs
+			svc.resolver = NewModelPricingResolver(cs, svc.billingService)
+			g := &Group{ID: tc.id, Platform: PlatformOpenAI, RateMultiplier: tc.rate, AccountRateMode: tc.mode, Hydrated: true}
+			account := &Account{ID: 4, Platform: PlatformOpenAI, Type: AccountTypeAPIKey, RateMultiplier: float64Ptr(.07)}
+			err := svc.RecordUsage(ctx, &OpenAIRecordUsageInput{
+				Result: &OpenAIForwardResult{RequestID: "upstream-test", Model: model, Usage: OpenAIUsage{InputTokens: 100}},
+				APIKey: &APIKey{ID: 2, Quota: 100, GroupID: &g.ID, Group: g}, User: &User{ID: 3, BillingIdentity: tc.identity},
+				APIKeyService: &openAIRecordUsageAPIKeyQuotaStub{}, Account: account,
+			})
+			require.NoError(t, err)
+			log := logs.lastLog
+			require.NotNil(t, log)
+			require.InDelta(t, tc.wantBase, log.TotalCost, 1e-12)
+			require.NotNil(t, log.AccountStatsCost)
+			require.NotNil(t, log.AccountRateMultiplier)
+			require.InDelta(t, tc.wantCost, (*log.AccountStatsCost)*(*log.AccountRateMultiplier), 1e-12)
+			require.InDelta(t, tc.wantCharge, log.ActualCost, 1e-12)
+			require.InDelta(t, tc.wantCharge, debits.lastCmd.BalanceCost, 1e-12)
+			require.InDelta(t, tc.wantCharge, debits.lastCmd.APIKeyQuotaCost, 1e-12)
+			channel, err := cs.GetChannelForGroup(ctx, g.ID)
+			require.NoError(t, err)
+			require.InDelta(t, tc.wantBase, 100*(*channel.ModelPricing[0].InputPrice), 1e-12)
+			quote := NewModelPriceQuoteService(nil, cs, svc.billingService, svc.resolver)
+			v := quote.accountVariant(ctx, g, channel, account, model, model)
+			require.NotNil(t, v)
+			require.InDelta(t, tc.wantCost, 100*(*v.Pricing.InputPrice), 1e-12)
+		})
+	}
+}
+
+func TestUpstreamPricingAccountTurnsAndIntervals(t *testing.T) {
+	catalog, err := parseUpstreamPrices([]byte(samplePlaza))
+	require.NoError(t, err)
+	card := catalog[0]
+	cs := &ChannelService{}
+	ch := Channel{ID: 1, Status: StatusActive, UpstreamPlazaID: card.ID, GroupIDs: []int64{10}, ModelPricing: card.Prices,
+		UpstreamBaseGroupIDs: []int64{10}, UpstreamBasePrices: card.BasePrices}
+	cs.cache.Store(populateChannelCache([]Channel{ch}, map[int64]string{10: PlatformOpenAI}))
+	bs := NewBillingService(&config.Config{}, nil)
+	ctx := context.Background()
+	at := time.Date(2026, 12, 23, 0, 0, 0, 0, time.UTC)
+	for _, long := range []bool{true, false} {
+		cost := resolveAccountStatsCost(ctx, cs, bs, 1, 10, "sample-token", UsageTokens{InputTokens: 300000}, 1, 999, "", at, long, 1)
+		require.NotNil(t, cost)
+		want := 2.4
+		if long {
+			want = 4.8
+		}
+		require.InDelta(t, want, *cost, 1e-12)
+	}
+	log := &UsageLog{}
+	applyAccountStatsCostWithTurns(ctx, log, cs, bs, 1, 10, "sample-token", "", UsageTokens{InputTokens: 300000}, []OpenAIUsage{{InputTokens: 150000}, {InputTokens: 150000}}, 999, at, true, 1, .05)
+	require.NotNil(t, log.AccountStatsCost)
+	require.InDelta(t, 2.45, *log.AccountStatsCost, 1e-12)
 }

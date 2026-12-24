@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -40,15 +39,15 @@ type plazaPriceGroup struct {
 	} `json:"models"`
 }
 
-// UpstreamPriceGroup contains the supplier's standard unit prices. The supplier
-// rate remains separate so procurement and customer pricing use independent
-// multipliers.
+// Prices is the published paid card for manual multipliers. BasePrices is
+// the original card for local rates that already incorporate the supplier rate.
 type UpstreamPriceGroup struct {
-	ID       int64                 `json:"id"`
-	Name     string                `json:"name"`
-	Platform string                `json:"platform"`
-	Rate     float64               `json:"rate"`
-	Prices   []ChannelModelPricing `json:"prices"`
+	ID         int64                 `json:"id"`
+	Name       string                `json:"name"`
+	Platform   string                `json:"platform"`
+	Rate       float64               `json:"rate"`
+	Prices     []ChannelModelPricing `json:"prices"`
+	BasePrices []ChannelModelPricing `json:"base_prices,omitempty"`
 }
 
 func fetchUpstreamPrices(ctx context.Context, transport http.RoundTripper) ([]UpstreamPriceGroup, error) {
@@ -143,7 +142,8 @@ func parseUpstreamPrices(body []byte) ([]UpstreamPriceGroup, error) {
 			default:
 				return nil, fmt.Errorf("unsupported pricing mode in group %d", g.ID)
 			}
-			if rate == nil || *rate < 0 || math.IsNaN(*rate) || math.IsInf(*rate, 0) {
+			paid := p.Clone()
+			if rate == nil || !scaleChannelUnitPrices(&paid, *rate) || !scaleChannelUnitPrices(p, 1) {
 				return nil, fmt.Errorf("invalid price or multiplier in group %d", g.ID)
 			}
 			for i := range p.Intervals {
@@ -151,11 +151,16 @@ func parseUpstreamPrices(body []byte) ([]UpstreamPriceGroup, error) {
 					return nil, fmt.Errorf("invalid price tier in group %d", g.ID)
 				}
 				p.Intervals[i].SortOrder = i
+				paid.Intervals[i].SortOrder = i
 			}
-			out.Prices = append(out.Prices, *p)
+			out.BasePrices = append(out.BasePrices, *p)
+			out.Prices = append(out.Prices, paid)
 		}
 		if err := validatePricingEntries(out.Prices); err != nil {
 			return nil, fmt.Errorf("validate group %d: %w", g.ID, err)
+		}
+		if err := validatePricingEntries(out.BasePrices); err != nil {
+			return nil, fmt.Errorf("validate base prices in group %d: %w", g.ID, err)
 		}
 		result = append(result, out)
 	}
