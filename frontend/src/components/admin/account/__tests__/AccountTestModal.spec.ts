@@ -119,34 +119,38 @@ describe('AccountTestModal', () => {
     vi.restoreAllMocks()
   })
 
-  it('gemini 图片模型测试会携带提示词并渲染图片预览', async () => {
-    const wrapper = mountModal()
-    await wrapper.setProps({ show: true })
-    await flushPromises()
+  it.each(['gemini-3.1-flash-image', 'gemini-nano-banana-3', 'models/gemini-nano-banana-3-preview'])(
+    '%s 图片测试发送自定义提示词并预览返回图片',
+    async (model) => {
+      getAvailableModels.mockResolvedValueOnce([{ id: model, display_name: model }])
+      const wrapper = mountModal()
+      await wrapper.setProps({ show: true })
+      await flushPromises()
 
-    const promptInput = wrapper.find('textarea.textarea-stub')
-    expect(promptInput.exists()).toBe(true)
-    await promptInput.setValue('draw a tiny orange cat astronaut')
+      const promptInput = wrapper.find('textarea.textarea-stub')
+      expect(promptInput.exists()).toBe(true)
+      await promptInput.setValue('draw a tiny orange cat astronaut')
 
-    const buttons = wrapper.findAll('button')
-    const startButton = buttons.find((button) => button.text().includes('admin.accounts.startTest'))
-    expect(startButton).toBeTruthy()
+      const buttons = wrapper.findAll('button')
+      const startButton = buttons.find((button) => button.text().includes('admin.accounts.startTest'))
+      expect(startButton).toBeTruthy()
 
-    await startButton!.trigger('click')
-    await flushPromises()
-    await flushPromises()
+      await startButton!.trigger('click')
+      await flushPromises()
+      await flushPromises()
 
-    expect(global.fetch).toHaveBeenCalledTimes(1)
-    const [, request] = (global.fetch as any).mock.calls[0]
-    expect(JSON.parse(request.body)).toEqual({
-      model_id: 'gemini-3.1-flash-image',
-      prompt: 'draw a tiny orange cat astronaut'
-    })
+      expect(global.fetch).toHaveBeenCalledTimes(1)
+      const [, request] = (global.fetch as any).mock.calls[0]
+      expect(JSON.parse(request.body)).toEqual({
+        model_id: model,
+        prompt: 'draw a tiny orange cat astronaut'
+      })
 
-    const preview = wrapper.find('img[alt="test-image-1"]')
-    expect(preview.exists()).toBe(true)
-    expect(preview.attributes('src')).toBe('data:image/png;base64,QUJD')
-  })
+      const preview = wrapper.find('img[alt="test-image-1"]')
+      expect(preview.exists()).toBe(true)
+      expect(preview.attributes('src')).toBe('data:image/png;base64,QUJD')
+    }
+  )
 
   it('grok 账号测试默认选择 Grok 模型', async () => {
     getAvailableModels.mockResolvedValue([

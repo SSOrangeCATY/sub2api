@@ -48,7 +48,7 @@ func TestProcessGeminiStream_EmitsImageEvent(t *testing.T) {
 
 	stream := strings.NewReader("data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"ok\"},{\"inlineData\":{\"mimeType\":\"image/png\",\"data\":\"QUJD\"}}]}}]}\n\ndata: [DONE]\n\n")
 
-	err := svc.processGeminiStream(ctx, stream)
+	err := svc.processGeminiStream(ctx, stream, true)
 	require.NoError(t, err)
 
 	body := recorder.Body.String()
@@ -68,4 +68,24 @@ func TestGeminiDefaultTestModel(t *testing.T) {
 
 	apiKey := &Account{Platform: PlatformGemini, Type: AccountTypeAPIKey}
 	require.Equal(t, geminicli.DefaultTestModel, geminiDefaultTestModel(apiKey))
+}
+
+func TestNanoBananaImageTestPayload(t *testing.T) {
+	payload := string(createGeminiTestPayload("gemini-nano-banana-3", ""))
+	require.Contains(t, payload, `"responseModalities":["TEXT","IMAGE"]`)
+	require.Contains(t, payload, defaultGeminiImageTestPrompt)
+}
+
+func TestProcessGeminiStream_RequiresImageOnlyForImageTests(t *testing.T) {
+	const text = `data: {"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}` + "\n"
+	for _, input := range []string{"", text, text + "data: [DONE]\n", text + `data: {"candidates":[{"finishReason":"STOP"}]}`} {
+		svc := &AccountTestService{}
+		ctx, recorder := newTestContext()
+		require.Error(t, svc.processGeminiStream(ctx, strings.NewReader(input), true))
+		require.Contains(t, recorder.Body.String(), "returned no image")
+		require.NotContains(t, recorder.Body.String(), `"success":true`)
+		ctx, recorder = newTestContext()
+		require.NoError(t, svc.processGeminiStream(ctx, strings.NewReader(input), false))
+		require.Contains(t, recorder.Body.String(), `"success":true`)
+	}
 }
