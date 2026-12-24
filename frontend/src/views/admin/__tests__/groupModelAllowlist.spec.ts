@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   addCustomModelAllowlistItem,
-  createModelAllowlistState,
   type ModelAllowlistAddError,
 } from "../groupModelAllowlist";
 
@@ -18,6 +17,14 @@ import {
 } from "../groupModelAllowlist";
 
 describe("groupModelAllowlist", () => {
+  it("retains the standard image restriction through a model refresh and edit", () => {
+    const config = { enabled: true, standard_images_only: true, models: ["gpt-image-2"] };
+    const state = hydrateModelAllowlistState(config, ["gpt-image-2", "gpt-image-3"]);
+    expect(buildModelAllowlistConfig(state)).toEqual(config);
+    state.enabled = false;
+    expect(buildModelAllowlistConfig(state).standard_images_only).toBeUndefined();
+  });
+
   it("selects all default candidates for a new disabled config", () => {
     const state = createModelAllowlistState();
 

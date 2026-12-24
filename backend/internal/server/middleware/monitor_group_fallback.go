@@ -72,7 +72,7 @@ func monitorFallbackRequestModels(c *gin.Context) (string, []string, error) {
 		models = append(models, query)
 	}
 	if c.Request.Method == http.MethodPost || c.Request.Method == http.MethodPut || c.Request.Method == http.MethodPatch {
-		bodyModels, ok := groupModelAllowlistModelsFromBody(c)
+		bodyModels, ok := groupModelAllowlistModelsFromBody(c, false)
 		if !ok {
 			return "", nil, errFallbackRequestBody
 		}
