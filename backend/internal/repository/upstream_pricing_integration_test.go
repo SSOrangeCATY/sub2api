@@ -37,7 +37,10 @@ func TestUpstreamPricingLifecycle(t *testing.T) {
 	exec("INSERT INTO account_groups(account_id,group_id) VALUES ($1,$2)", local, group)
 	price := .00000064
 	input := service.ChannelModelPricing{Platform: "openai", Models: []string{"test-model"}, BillingMode: service.BillingModeToken, InputPrice: &price, OutputPrice: &price}
-	catalog := []service.UpstreamPriceGroup{{ID: 77321, Name: t.Name(), Platform: "openai", Rate: .08, Prices: []service.ChannelModelPricing{input}}}
+	rawPrice := .000008
+	rawCard := input.Clone()
+	rawCard.InputPrice = &rawPrice
+	catalog := []service.UpstreamPriceGroup{{ID: 77321, Name: t.Name(), Platform: "openai", Rate: .08, Prices: []service.ChannelModelPricing{input}, BasePrices: []service.ChannelModelPricing{rawCard}}}
 	conflict := &service.Channel{Name: "sourcesdata.com · #77321 · " + t.Name(), Status: service.StatusActive}
 	require.NoError(t, repo.Create(ctx, conflict))
 	t.Cleanup(func() { require.NoError(t, repo.Delete(ctx, conflict.ID)) })
@@ -80,6 +83,17 @@ func TestUpstreamPricingLifecycle(t *testing.T) {
 	require.Equal(t, price, *ch.ModelPricing[0].InputPrice)
 	require.False(t, ch.RestrictModels)
 	require.Equal(t, service.BillingModelSourceUpstream, ch.BillingModelSource)
+	for _, mode := range []string{"fixed", "percent", "manual"} {
+		exec("UPDATE groups SET account_rate_mode=$1, rate_multiplier=1.5 WHERE id=$2", mode, group)
+		svc.InvalidateCache()
+		resolved := svc.GetChannelModelPricing(ctx, group, "test-model")
+		require.NotNil(t, resolved)
+		want := rawPrice
+		if mode == "manual" {
+			want = price
+		}
+		require.InDelta(t, want, *resolved.InputPrice, 1e-15)
+	}
 	monitor := NewChannelMonitorV2Repository(db)
 	status, err := monitor.GetConfig(ctx)
 	require.NoError(t, err)
