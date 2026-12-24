@@ -1,4 +1,5 @@
 export interface ModelAllowlistConfig {
+  standard_images_only?: boolean
   enabled: boolean
   models: string[]
 }
@@ -9,6 +10,7 @@ export interface ModelAllowlistItem {
 }
 
 export interface ModelAllowlistState {
+  standardImagesOnly: boolean
   enabled: boolean
   savedModels: string[]
   items: ModelAllowlistItem[]
@@ -21,6 +23,7 @@ export const createModelAllowlistState = (
   config?: Partial<ModelAllowlistConfig> | null,
 ): ModelAllowlistState => ({
   enabled: config?.enabled ?? false,
+  standardImagesOnly: config?.standard_images_only ?? false,
   savedModels: normalizeModels(config?.models ?? []),
   items: [],
 })
@@ -129,6 +132,7 @@ export const buildModelAllowlistConfig = (
   state: ModelAllowlistState,
 ): ModelAllowlistConfig => ({
   enabled: state.enabled,
+  ...(state.enabled && state.standardImagesOnly ? { standard_images_only: true } : {}),
   models: state.items.length > 0
     ? state.items.filter(item => item.selected).map(item => item.id)
     : [...state.savedModels],

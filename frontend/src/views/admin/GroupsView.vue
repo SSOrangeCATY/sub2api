@@ -767,6 +767,13 @@
             v-if="createModelAllowlistState.enabled"
             class="overflow-hidden rounded-lg border border-gray-200 bg-gray-50/50 dark:border-dark-600 dark:bg-dark-800/40"
           >
+            <div v-if="createForm.platform === 'openai'" class="flex items-center justify-between gap-3 border-b border-gray-200 p-3 dark:border-dark-600">
+              <div>
+                <p class="text-sm font-medium">{{ t("admin.groups.modelAllowlist.standardImages") }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("admin.groups.modelAllowlist.standardImagesHint") }}</p>
+              </div>
+              <Toggle v-model="createModelAllowlistState.standardImagesOnly" />
+            </div>
             <div
               v-if="!createModelAllowlistLoading && createModelAllowlistState.items.length > 0"
               class="flex items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 px-3 py-2 text-xs dark:border-dark-600 dark:bg-dark-800"
@@ -2383,6 +2390,13 @@
             v-if="editModelAllowlistState.enabled"
             class="overflow-hidden rounded-lg border border-gray-200 bg-gray-50/50 dark:border-dark-600 dark:bg-dark-800/40"
           >
+            <div v-if="editForm.platform === 'openai'" class="flex items-center justify-between gap-3 border-b border-gray-200 p-3 dark:border-dark-600">
+              <div>
+                <p class="text-sm font-medium">{{ t("admin.groups.modelAllowlist.standardImages") }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("admin.groups.modelAllowlist.standardImagesHint") }}</p>
+              </div>
+              <Toggle v-model="editModelAllowlistState.standardImagesOnly" />
+            </div>
             <div
               v-if="!editModelAllowlistLoading && editModelAllowlistState.items.length > 0"
               class="flex items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 px-3 py-2 text-xs dark:border-dark-600 dark:bg-dark-800"
@@ -5195,6 +5209,7 @@ const resetModelAllowlistState = (
 ) => {
   const fresh = createInitialModelAllowlistState(config);
   state.enabled = fresh.enabled;
+  state.standardImagesOnly = fresh.standardImagesOnly;
   state.savedModels = fresh.savedModels;
   state.items = fresh.items;
 };

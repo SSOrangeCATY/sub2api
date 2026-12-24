@@ -696,6 +696,7 @@ export interface AdminGroup extends Group {
 }
 
 export interface ModelAllowlist {
+  standard_images_only?: boolean
   enabled: boolean
   models: string[]
 }
