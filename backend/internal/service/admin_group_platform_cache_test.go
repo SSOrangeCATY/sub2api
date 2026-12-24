@@ -85,3 +85,21 @@ func TestUpdateGroupWithoutChannelCacheInvalidator(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, PlatformOpenAI, got.Platform)
 }
+
+func TestUpdateGroupInvalidatesChannelCacheOnPriceBasisChange(t *testing.T) {
+	for _, tc := range []struct {
+		from, to string
+		calls    int
+	}{
+		{"", "manual", 0}, {"manual", "fixed", 1}, {"percent", "manual", 1}, {"fixed", "percent", 0},
+	} {
+		t.Run(tc.from+"_"+tc.to, func(t *testing.T) {
+			repo := &groupPlatformRepoStub{group: &Group{ID: 7, Name: "g", Platform: PlatformOpenAI, AccountRateMode: tc.from, AccountRateBase: float64Ptr(.07)}}
+			spy := &channelCacheInvalidatorSpy{}
+			svc := &adminServiceImpl{groupRepo: repo, channelCacheInvalidator: spy}
+			_, err := svc.UpdateGroup(context.Background(), 7, &UpdateGroupInput{AccountRateMode: &tc.to})
+			require.NoError(t, err)
+			require.Equal(t, tc.calls, spy.calls)
+		})
+	}
+}

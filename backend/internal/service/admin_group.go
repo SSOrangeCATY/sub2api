@@ -891,7 +891,7 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 
 	// 渠道缓存里存了 groupID → platform 的映射，改了平台要让它失效（见函数末尾）
 	previousPlatform := group.Platform
-	previousAccountRateMode := group.AccountRateMode
+	previouslyUsedBase := usesSupplierBase(group.AccountRateMode)
 	previousGroupType := group.GroupType
 	previousMonitorFallbackIDs := slices.Clone(group.FallbackGroupIDs)
 
@@ -1261,7 +1261,7 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	// 模型白名单都按平台严格隔离。不失效的话，缓存最长 10 分钟仍按旧平台匹配，
 	// 期间定价查不到会静默回落到 LiteLLM 价格表、映射与白名单也不生效。
 	// 分组倍率模式也决定自动渠道使用原价还是实付价。
-	if (group.Platform != previousPlatform || group.AccountRateMode != previousAccountRateMode) && s.channelCacheInvalidator != nil {
+	if (group.Platform != previousPlatform || usesSupplierBase(group.AccountRateMode) != previouslyUsedBase) && s.channelCacheInvalidator != nil {
 		s.channelCacheInvalidator.InvalidateCache()
 	}
 
@@ -1710,6 +1710,12 @@ func (s *adminServiceImpl) ReplaceUserGroup(ctx context.Context, userID, oldGrou
 	}
 
 	return &ReplaceUserGroupResult{MigratedKeys: migrated}, nil
+}
+
+// A missing mode is equivalent to manual. Both types of automatic markup
+// select the same supplier card.
+func usesSupplierBase(mode string) bool {
+	return mode == "fixed" || mode == "percent"
 }
 
 // configureAccountRate validates the admin preview. PostgreSQL recalculates it under
