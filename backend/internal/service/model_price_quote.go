@@ -230,6 +230,7 @@ func (s *ModelPriceQuoteService) accountVariant(ctx context.Context, group *Grou
 			if raw.Mode == BillingModeToken || raw.Mode == "" {
 				long := accountStatsLongContextPricingEnabled(openAILongContextBillingGate(account))
 				long = long && !openAISubscriptionLongContextExempt(account, &OpenAIForwardResult{Model: upstream, UpstreamModel: upstream})
+				long = long || len(raw.Intervals) > 0
 				sched, err := s.billing.ResolveContextPricingSchedule(ctx, s.resolver, ContextPricingScheduleInput{
 					Model: upstream, Group: &Group{ID: group.ID, Platform: group.Platform, LongContextPricingEnabled: long},
 					Platform: account.Platform, LongContextPricingEnabled: &long,

@@ -1347,11 +1347,9 @@ func TestUpstreamPricingAccountTurnsAndIntervals(t *testing.T) {
 	for _, long := range []bool{true, false} {
 		cost := resolveAccountStatsCost(ctx, cs, bs, 1, 10, "sample-token", UsageTokens{InputTokens: 300000}, 1, 999, "", at, long, 1)
 		require.NotNil(t, cost)
-		want := 2.4
-		if long {
-			want = 4.8
-		}
-		require.InDelta(t, want, *cost, 1e-12)
+		// The supplier charges the full request at the upper tier even
+		// when this account disables local model-file surcharges.
+		require.InDelta(t, 4.8, *cost, 1e-12)
 	}
 	log := &UsageLog{}
 	applyAccountStatsCostWithTurns(ctx, log, cs, bs, 1, 10, "sample-token", "", UsageTokens{InputTokens: 300000}, []OpenAIUsage{{InputTokens: 150000}, {InputTokens: 150000}}, 999, at, true, 1, .05)

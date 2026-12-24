@@ -85,7 +85,8 @@ func resolveAccountStatsCost(
 }
 
 // Leave Group unset to exclude sales overrides. AccountStatsCost is recorded
-// before the account multiplier and uses the account's long-context policy.
+// before the account multiplier. An explicit supplier ladder takes precedence
+// over the account switch used for local model-file surcharges.
 func tryAutomaticChannelPricing(ctx context.Context, cs *ChannelService, bs *BillingService, groupID int64, model string,
 	tokens UsageTokens, requestCount int, serviceTier string, pricingAt time.Time, reasoningEffort string, long bool, factor float64) *float64 {
 	if bs == nil {
@@ -96,7 +97,7 @@ func tryAutomaticChannelPricing(ctx context.Context, cs *ChannelService, bs *Bil
 	if resolved == nil || resolved.Source != PricingSourceChannel {
 		return nil
 	}
-	resolved.longContextPricingEnabled = long
+	resolved.longContextPricingEnabled = long || len(resolved.Intervals) > 0
 	cost, err := bs.CalculateCostUnified(CostInput{
 		Ctx: ctx, Model: model, GroupID: &groupID, Tokens: tokens, RequestCount: max(requestCount, 1),
 		RateMultiplier: 1, PricingAt: pricingAt, ServiceTier: normalizeBillingServiceTier(serviceTier),
