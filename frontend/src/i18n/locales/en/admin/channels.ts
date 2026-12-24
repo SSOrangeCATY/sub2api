@@ -60,7 +60,7 @@ export default {
         working: 'Working…',
         failed: 'Refresh failed. The previous catalog is unchanged. Automatic sync retries in five minutes.',
         enable: 'Fetch and apply prices hourly',
-        rule: 'Channel rates include the standard upstream group multiplier. Local rates still apply to customer charges. All accounts must use sourcesdata.com. Matching uses the platform and group or account names. A single group on a platform matches automatically. You can also pick a price list.',
+        rule: 'Fixed and percentage markups apply the final local rate to original prices. Account costs use the paid supplier rate. Manual groups keep their local rate on the paid card. All accounts must use sourcesdata.com or a subdomain. Matching uses the platform and group or account names. A sole group on a platform matches automatically. You can also pick a price list.',
         safety: 'When enabled, fetching also updates billing. Mixed or unknown domains remove automatic bindings. Linked groups appear in channel status.',
         disableWarning: 'Saving will remove all automatic bindings and restore the previous pricing rules.',
         local: 'Local groups',
@@ -80,7 +80,7 @@ export default {
         missing: 'Previous price list unavailable',
         catalog: 'Upstream prices · {count} groups',
         preview: 'Preview prices for an upstream group',
-        units: 'CREDIT amounts are imported at face value. Prices include upstream multipliers. Token rates are per million. Requests, images and videos use their own units. A dash indicates an unspecified rate.',
+        units: 'CREDIT amounts are imported at face value. The preview shows the paid supplier card used by manual groups. Fixed and percentage groups use the original supplier card, then apply their local rate. Token rates are per million. Requests, images and videos use their own units. A dash indicates an unspecified rate.',
         saved: 'Settings saved and group bindings rechecked.',
         apply: 'Save and apply',
         error: 'Unable to load or save settings. Reopen the dialog and try again.'

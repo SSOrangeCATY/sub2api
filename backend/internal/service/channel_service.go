@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -342,12 +343,25 @@ func populateChannelCache(channels []Channel, groupPlatforms map[int64]string) *
 
 	for i := range channels {
 		channels[i].normalizeBillingModelSource()
-		ch := &channels[i]
+		viewChannel := channels[i]
+		ch := &viewChannel
 		cache.byID[ch.ID] = ch
+		// Cache a single effective view for each price basis. The ID lookup
+		// retains the stored paid card, while group lookups see only their own card.
+		base := ch.UpstreamBasePrices
+		ids := ch.UpstreamBaseGroupIDs
+		ch.UpstreamBasePrices, ch.UpstreamBaseGroupIDs = nil, nil
+		raw := *ch
+		raw.ModelPricing = base
+		raw.useUpstreamBase = true
 		for _, gid := range ch.GroupIDs {
-			cache.channelByGroupID[gid] = ch
+			view := ch
+			if ch.UpstreamPlazaID != 0 && len(base) > 0 && slices.Contains(ids, gid) {
+				view = &raw
+			}
+			cache.channelByGroupID[gid] = view
 			platform := groupPlatforms[gid]
-			expandPricingToCache(cache, ch, gid, platform)
+			expandPricingToCache(cache, view, gid, platform)
 			expandMappingToCache(cache, ch, gid, platform)
 		}
 	}
@@ -597,6 +611,14 @@ func (s *ChannelService) GetChannelModelPricing(ctx context.Context, groupID int
 
 	modelLower := strings.ToLower(model)
 	pricing := lookupPricingAcrossPlatforms(lk.cache, groupID, lk.platform, modelLower)
+	if pricing == nil && lk.channel.useUpstreamBase {
+		// The supplier lists these specific versioned models under one card.
+		// Explicit version prices always take precedence.
+		switch strings.TrimSpace(modelLower) {
+		case "deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "deepseek-v4.1-flash-1214":
+			pricing = lookupPricingAcrossPlatforms(lk.cache, groupID, lk.platform, "deepseek-flash")
+		}
+	}
 	if pricing == nil {
 		return nil
 	}

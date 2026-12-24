@@ -222,6 +222,27 @@ func (s *ModelPriceQuoteService) accountVariant(ctx context.Context, group *Grou
 			}
 		}
 	}
+	if pricing == nil && channel != nil && channel.useUpstreamBase {
+		// Exclude sales overrides and use the same model and context gate as account costs.
+		raw := s.resolver.Resolve(ctx, PricingInput{Model: upstream, GroupID: &group.ID})
+		if raw != nil && raw.Source == PricingSourceChannel {
+			pricing = raw.channelPricing
+			if raw.Mode == BillingModeToken || raw.Mode == "" {
+				long := accountStatsLongContextPricingEnabled(openAILongContextBillingGate(account))
+				long = long && !openAISubscriptionLongContextExempt(account, &OpenAIForwardResult{Model: upstream, UpstreamModel: upstream})
+				long = long || len(raw.Intervals) > 0
+				sched, err := s.billing.ResolveContextPricingSchedule(ctx, s.resolver, ContextPricingScheduleInput{
+					Model: upstream, Group: &Group{ID: group.ID, Platform: group.Platform, LongContextPricingEnabled: long},
+					Platform: account.Platform, LongContextPricingEnabled: &long,
+				})
+				if err != nil || sched == nil || len(sched.Tiers) == 0 {
+					return nil
+				}
+				pricing = plazaPricingFromSchedule(pricing, sched)
+				variant.LongContextBasis, variant.TimePricing = sched.Basis, sched.TimePricing
+			}
+		}
+	}
 	if pricing == nil && channel != nil && !channel.ApplyPricingToAccountStats {
 		neutral := s.resolver.Resolve(ctx, PricingInput{Model: billingModel, Group: group, GroupID: &group.ID})
 		if neutral != nil && neutral.Mode != "" && neutral.Mode != BillingModeToken {

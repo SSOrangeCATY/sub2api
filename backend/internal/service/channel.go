@@ -64,6 +64,12 @@ type Channel struct {
 	GroupIDs []int64
 	// 模型定价列表（每条含 Platform 字段）
 	ModelPricing []ChannelModelPricing
+	// UpstreamBasePrices contains the supplier catalog's raw unit prices for a
+	// managed channel. UpstreamBaseGroupIDs selects the local fixed/percent
+	// groups that use this card. Manual groups continue using ModelPricing.
+	UpstreamBasePrices   []ChannelModelPricing `json:"-"`
+	UpstreamBaseGroupIDs []int64               `json:"-"`
+	useUpstreamBase      bool
 	// 渠道级模型映射（按平台分组：platform → {src→dst}）
 	ModelMapping map[string]map[string]string
 
@@ -254,6 +260,15 @@ func (c *Channel) Clone() *Channel {
 		for i := range c.ModelPricing {
 			cp.ModelPricing[i] = c.ModelPricing[i].Clone()
 		}
+	}
+	if c.UpstreamBasePrices != nil {
+		cp.UpstreamBasePrices = make([]ChannelModelPricing, len(c.UpstreamBasePrices))
+		for i := range c.UpstreamBasePrices {
+			cp.UpstreamBasePrices[i] = c.UpstreamBasePrices[i].Clone()
+		}
+	}
+	if c.UpstreamBaseGroupIDs != nil {
+		cp.UpstreamBaseGroupIDs = append([]int64(nil), c.UpstreamBaseGroupIDs...)
 	}
 	if c.ModelMapping != nil {
 		cp.ModelMapping = make(map[string]map[string]string, len(c.ModelMapping))

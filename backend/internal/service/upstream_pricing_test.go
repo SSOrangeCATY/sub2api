@@ -34,6 +34,10 @@ const samplePlaza = `{"code":0,"data":{"groups":[{
 func TestUpstreamPricingStandardRateAndLocalBilling(t *testing.T) {
 	groups, err := parseUpstreamPrices([]byte(samplePlaza))
 	require.NoError(t, err)
+	baseCard := groups[0].BasePrices[0]
+	require.InDelta(t, 8, *baseCard.InputPrice*1e6, 1e-12)
+	require.InDelta(t, 16, *baseCard.Intervals[1].InputPrice*1e6, 1e-12)
+	require.InDelta(t, .08, *groups[0].BasePrices[1].PerRequestPrice, 1e-12)
 	p := groups[0].Prices[0]
 	require.InDelta(t, 0.64, *p.InputPrice*1e6, 1e-12)
 	require.InDelta(t, 3.2, *p.OutputPrice*1e6, 1e-12)
@@ -198,4 +202,25 @@ func TestUpstreamPricingMonitorScope(t *testing.T) {
 	require.Equal(t, []string{"image"}, view.Platforms[1].SyncedModels)
 	require.Equal(t, []string{"original"}, original.Platforms[0].Models)
 	require.Equal(t, []int64{1}, original.GroupIDs)
+}
+
+func TestUpstreamPricingAliasesAndManualIsolation(t *testing.T) {
+	paid, raw := 0.0000007, 0.00001
+	ch := Channel{ID: 1, Status: StatusActive, UpstreamPlazaID: 325, GroupIDs: []int64{10, 11},
+		ModelPricing:         []ChannelModelPricing{{Platform: PlatformDeepseek, Models: []string{"deepseek-flash"}, InputPrice: &paid}},
+		UpstreamBasePrices:   []ChannelModelPricing{{Platform: PlatformDeepseek, Models: []string{"deepseek-flash"}, InputPrice: &raw}},
+		UpstreamBaseGroupIDs: []int64{10}}
+	cs := &ChannelService{}
+	ctx := context.Background()
+	cs.cache.Store(populateChannelCache([]Channel{ch}, map[int64]string{10: PlatformDeepseek, 11: PlatformDeepseek}))
+	for _, name := range []string{"deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "deepseek-v4.1-flash-1214"} {
+		fixed := cs.GetChannelModelPricing(ctx, 10, name)
+		require.NotNil(t, fixed)
+		require.InDelta(t, raw, *fixed.InputPrice, 1e-15)
+		require.Nil(t, cs.GetChannelModelPricing(ctx, 11, name))
+	}
+	require.Nil(t, cs.GetChannelModelPricing(ctx, 10, "deepseek-v4.1-flash-other"))
+	manual := cs.GetChannelModelPricing(ctx, 11, "deepseek-flash")
+	require.NotNil(t, manual)
+	require.InDelta(t, paid, *manual.InputPrice, 1e-15)
 }
