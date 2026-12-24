@@ -60,7 +60,7 @@ export default {
         working: 'Working…',
         failed: 'Refresh failed. The previous catalog is unchanged. Automatic sync retries in five minutes.',
         enable: 'Fetch and apply prices hourly',
-        rule: 'Channel rates include the standard upstream group multiplier. Local rates still apply to customer charges. All accounts must use sourcesdata.com. Matching uses the platform and group or account names. A single group on a platform matches automatically. You can also pick a price list.',
+        rule: 'Channel rates use standard upstream unit prices. Local group rates apply to customer charges, while account costs use the upstream paid rate. All accounts must use sourcesdata.com. Matching uses the platform and group or account names. A single group on a platform matches automatically. You can also pick a price list.',
         safety: 'When enabled, fetching also updates billing. Mixed or unknown domains remove automatic bindings. Linked groups appear in channel status.',
         disableWarning: 'Saving will remove all automatic bindings and restore the previous pricing rules.',
         local: 'Local groups',

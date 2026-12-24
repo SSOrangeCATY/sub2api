@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -39,8 +40,9 @@ type plazaPriceGroup struct {
 	} `json:"models"`
 }
 
-// UpstreamPriceGroup contains channel unit prices after applying the supplier
-// rate exactly once. Local group and customer multipliers remain independent.
+// UpstreamPriceGroup contains the supplier's standard unit prices. The supplier
+// rate remains separate so procurement and customer pricing use independent
+// multipliers.
 type UpstreamPriceGroup struct {
 	ID       int64                 `json:"id"`
 	Name     string                `json:"name"`
@@ -141,7 +143,7 @@ func parseUpstreamPrices(body []byte) ([]UpstreamPriceGroup, error) {
 			default:
 				return nil, fmt.Errorf("unsupported pricing mode in group %d", g.ID)
 			}
-			if rate == nil || !scaleChannelUnitPrices(p, *rate) {
+			if rate == nil || *rate < 0 || math.IsNaN(*rate) || math.IsInf(*rate, 0) {
 				return nil, fmt.Errorf("invalid price or multiplier in group %d", g.ID)
 			}
 			for i := range p.Intervals {

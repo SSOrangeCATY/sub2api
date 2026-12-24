@@ -222,7 +222,7 @@ func (s *ModelPriceQuoteService) accountVariant(ctx context.Context, group *Grou
 			}
 		}
 	}
-	if pricing == nil && channel != nil && !channel.ApplyPricingToAccountStats {
+	if pricing == nil && channel != nil && !channel.ApplyPricingToAccountStats && channel.UpstreamPlazaID == 0 {
 		neutral := s.resolver.Resolve(ctx, PricingInput{Model: billingModel, Group: group, GroupID: &group.ID})
 		if neutral != nil && neutral.Mode != "" && neutral.Mode != BillingModeToken {
 			if native, err := s.billing.GetModelPricing(upstream); err == nil && native != nil {

@@ -35,18 +35,18 @@ func TestUpstreamPricingStandardRateAndLocalBilling(t *testing.T) {
 	groups, err := parseUpstreamPrices([]byte(samplePlaza))
 	require.NoError(t, err)
 	p := groups[0].Prices[0]
-	require.InDelta(t, 0.64, *p.InputPrice*1e6, 1e-12)
-	require.InDelta(t, 3.2, *p.OutputPrice*1e6, 1e-12)
-	require.InDelta(t, 1.6, *p.CacheWrite12hPrice*1e6, 1e-12)
-	require.InDelta(t, 0.8, *p.ImageOutputPrice*1e6, 1e-12)
+	require.InDelta(t, 8, *p.InputPrice*1e6, 1e-12)
+	require.InDelta(t, 40, *p.OutputPrice*1e6, 1e-12)
+	require.InDelta(t, 20, *p.CacheWrite12hPrice*1e6, 1e-12)
+	require.InDelta(t, 10, *p.ImageOutputPrice*1e6, 1e-12)
 	require.Nil(t, p.ImageInputPrice)
 	require.NotNil(t, p.CacheReadPrice)
 	require.Zero(t, *p.CacheReadPrice)
 	require.Nil(t, p.FastMultiplier)
-	require.InDelta(t, 1.28, *p.Intervals[1].InputPrice*1e6, 1e-12)
+	require.InDelta(t, 16, *p.Intervals[1].InputPrice*1e6, 1e-12)
 	image := groups[0].Prices[1]
-	require.InDelta(t, .06, *image.PerRequestPrice, 1e-12)
-	require.InDelta(t, .12, *image.Intervals[0].PerRequestPrice, 1e-12)
+	require.InDelta(t, .08, *image.PerRequestPrice, 1e-12)
+	require.InDelta(t, .16, *image.Intervals[0].PerRequestPrice, 1e-12)
 	require.Equal(t, 1.83, image.ReasoningEffortMultipliers["high"])
 	g := &Group{ID: 12, RateMultiplier: 1.5, Platform: "openai", LongContextPricingEnabled: true}
 	cs := &ChannelService{}
@@ -58,9 +58,9 @@ func TestUpstreamPricingStandardRateAndLocalBilling(t *testing.T) {
 		charge.Tokens.InputTokens = n
 		cost, err := bs.CalculateCostUnified(charge)
 		require.NoError(t, err)
-		want := float64(n) * .64e-6
+		want := float64(n) * 8e-6
 		if n > 272000 {
-			want *= 2
+			want = float64(n) * 16e-6
 		}
 		require.InDelta(t, want, cost.TotalCost, 1e-12)
 		require.InDelta(t, want*1.5, cost.ActualCost, 1e-12)
@@ -69,7 +69,7 @@ func TestUpstreamPricingStandardRateAndLocalBilling(t *testing.T) {
 	charge.Tokens.InputTokens = 1000
 	cost, err := bs.CalculateCostUnified(charge)
 	require.NoError(t, err)
-	require.InDelta(t, .00064*1.5*2, cost.ActualCost, 1e-12)
+	require.InDelta(t, .008*1.5*2, cost.ActualCost, 1e-12)
 }
 
 func TestUpstreamPricingRatePrecedence(t *testing.T) {
@@ -85,7 +85,7 @@ func TestUpstreamPricingRatePrecedence(t *testing.T) {
 	groups, err := parseUpstreamPrices([]byte(raw))
 	require.NoError(t, err)
 	require.Equal(t, 2.0, groups[0].Rate)
-	for i, expected := range []float64{6, 0, 2.5} {
+	for i, expected := range []float64{3, 4, 5} {
 		require.NotNil(t, groups[0].Prices[i].PerRequestPrice)
 		require.InDelta(t, expected, *groups[0].Prices[i].PerRequestPrice, 1e-12)
 	}

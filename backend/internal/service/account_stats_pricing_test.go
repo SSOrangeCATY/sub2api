@@ -1044,6 +1044,18 @@ func TestResolveAccountStatsCost_AllMiss_ReturnsNil(t *testing.T) {
 	require.Nil(t, result)
 }
 
+func TestResolveAccountStatsCost_AutomaticChannelUsesRawChannelCard(t *testing.T) {
+	input, output := 0.01, 0.02
+	channel := &Channel{ID: 1, Status: StatusActive, UpstreamPlazaID: 325, ModelPricing: []ChannelModelPricing{{Platform: PlatformOpenAI, Models: []string{"gpt-6.2-sol"}, InputPrice: &input, OutputPrice: &output}}}
+	cs := newTestChannelServiceForStats(t, channel, 10, PlatformOpenAI)
+	cache := cs.cache.Load().(*channelCache)
+	expandPricingToCache(cache, channel, 10, PlatformOpenAI)
+	bs := NewBillingService(&config.Config{}, nil)
+	got := resolveAccountStatsCost(context.Background(), cs, bs, 1, 10, "gpt-6.2-sol", UsageTokens{InputTokens: 100, OutputTokens: 50}, 1, 999, "", time.Time{}, true, 1)
+	require.NotNil(t, got)
+	require.InDelta(t, 2.0, *got, 1e-12)
+}
+
 func TestResolveAccountStatsCost_NilBillingService_SkipsLiteLLM(t *testing.T) {
 	channel := &Channel{
 		ID:                         1,
