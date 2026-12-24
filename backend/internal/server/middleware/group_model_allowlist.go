@@ -41,6 +41,10 @@ func GroupModelAllowlist() gin.HandlerFunc {
 			return
 		}
 
+		if allowlist.StandardImagesOnly && !allowStandardImageEndpoint(c) {
+			rejectImageTier(c, "This group supports only standard image generation and edits. Use /v1/images/generations or /v1/images/edits.")
+			return
+		}
 		if isResponsesWebSocketRoute(c) || isStagedFilesUploadRoute(c) {
 			// Responses WS 长连接由 ResponsesWebSocket 校验首帧与每个 response.create；
 			// /v1/files 仅流式暂存媒体且不携带 model，模型准入在引用该文件的推理请求上执行。
@@ -55,12 +59,16 @@ func GroupModelAllowlist() gin.HandlerFunc {
 		} else {
 			switch c.Request.Method {
 			case http.MethodPost, http.MethodPut, http.MethodPatch:
-				candidates, done := groupModelAllowlistModelsFromBody(c)
+				candidates, done := groupModelAllowlistModelsFromBody(c, allowlist.StandardImagesOnly)
 				if !done {
 					// 请求体读取失败（如超限 413）已写出响应。
 					return
 				}
 				models = candidates
+				if allowlist.StandardImagesOnly && len(models) == 0 {
+					// Keep admission aligned with the Images handler's default.
+					models = []string{"gpt-image-2"}
+				}
 			}
 			if len(models) == 0 {
 				// Grok Realtime 升级请求把模型固定在查询参数里。
@@ -121,7 +129,7 @@ func isStagedFilesUploadRoute(c *gin.Context) bool {
 // 下游同时存在 gjson（首个、大小写敏感）、encoding/json 绑定（末值、大小写
 // 不敏感）与 multipart 表单（首/末字段）三类解析器，这里返回「任一解析器可能
 // 绑定到的全部模型值」，调用方必须逐一校验，任一未命中即拒绝。
-func groupModelAllowlistModelsFromBody(c *gin.Context) ([]string, bool) {
+func groupModelAllowlistModelsFromBody(c *gin.Context, standardImagesOnly bool) ([]string, bool) {
 	body, err := httputil.ReadRequestBodyWithPrealloc(c.Request)
 	if err != nil {
 		if RejectRequestBodyReadError(c, "middleware.group_model_allowlist", err) {
@@ -131,6 +139,10 @@ func groupModelAllowlistModelsFromBody(c *gin.Context) ([]string, bool) {
 		return nil, false
 	}
 	requestmodel.ResetRequestBody(c.Request, body)
+	if standardImagesOnly && !standardImageParameters(c.GetHeader("Content-Type"), body) {
+		rejectImageTier(c, "Only standard images are available. Use quality=medium and omit high, xhigh or max quality and complexity.")
+		return nil, false
+	}
 	return requestmodel.FromBodyCandidates(c.FullPath(), c.GetHeader("Content-Type"), body), true
 }
 
