@@ -7,14 +7,10 @@ import (
 	"strings"
 )
 
-// A local fallback key would probe the replacement and falsely mark its primary
-// healthy. Reject this configuration both on writes and before existing probes.
 func (s *ChannelMonitorService) validateIndependentProbe(ctx context.Context, plainKey, groupName string, extraHeaders ...map[string]string) error {
 	if s.localKeys == nil {
 		return nil
 	}
-	// Custom headers can replace the provider credential. Validate those too so
-	// a fallback entry cannot be hidden behind an otherwise independent API key.
 	for _, headers := range extraHeaders {
 		for name, value := range headers {
 			switch strings.ToLower(strings.TrimSpace(name)) {
@@ -42,8 +38,8 @@ func (s *ChannelMonitorService) validateIndependentProbe(ctx context.Context, pl
 	if key == nil || key.Group == nil {
 		return nil
 	}
-	if key.Group.GroupType == GroupTypeFallback || (groupName != "" && key.Group.Name != groupName) {
-		return infraerrors.BadRequest("MONITOR_PROBE_ROUTE_MISMATCH", "probe a business group directly with its own API key; fallback entry keys cannot be used for independent monitoring")
+	if !key.Group.IsBusiness() || (groupName != "" && key.Group.Name != groupName) {
+		return infraerrors.BadRequest("MONITOR_PROBE_ROUTE_MISMATCH", "probe a business group directly with its own API key")
 	}
 	return nil
 }

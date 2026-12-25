@@ -1,7 +1,6 @@
 <template>
   <AppLayout>
     <div class="pt-channel-status space-y-6 pb-12">
-      <MonitorFallbackRoutes audience="user" />
       <!-- Page title opens onto the contour background; controls stay on a solid surface. -->
       <section
         class="card pt-monitor-command p-0"
@@ -464,7 +463,6 @@ import { useI18n } from 'vue-i18n'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/components/layout/AppLayout.vue'
-import MonitorFallbackRoutes from '@/components/admin/group/MonitorFallbackRoutes.vue'
 import Icon from '@/components/icons/Icon.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import Select from '@/components/common/Select.vue'

@@ -243,9 +243,6 @@ type CreateGroupInput struct {
 	Description               string
 	I18n                      GroupI18n // 名称与描述的界面语言译文
 	Platform                  string
-	GroupType                 string
-	FallbackRateMultiplier    *float64
-	FallbackGroupIDs          []int64
 	RateMultiplier            float64
 	IsExclusive               bool
 	SubscriptionType          string   // standard/subscription
@@ -330,9 +327,6 @@ type UpdateGroupInput struct {
 	Description               *string
 	I18n                      *GroupI18n // nil 表示不修改；非 nil 整体替换
 	Platform                  string
-	GroupType                 *string
-	FallbackRateMultiplier    *float64 // nil: unchanged; -1: clear
-	FallbackGroupIDs          *[]int64
 	AccountRateMode           *string
 	AccountRateMarkup         *float64
 	RateMultiplier            *float64 // 使用指针以支持设置为0

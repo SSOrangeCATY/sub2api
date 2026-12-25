@@ -298,7 +298,6 @@ type RateLimitCacheInvalidator interface {
 }
 
 type APIKeyService struct {
-	monitorGroupRouter        *MonitorGroupRouter
 	apiKeyRepo                APIKeyRepository
 	userRepo                  UserRepository
 	groupRepo                 GroupRepository
