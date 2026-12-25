@@ -103,9 +103,6 @@ func cloneGroupForDuplicate(source *Group, operationID string) *Group {
 		Description:                     source.Description,
 		I18n:                            cloneGroupI18nForDuplicate(source.I18n),
 		Platform:                        source.Platform,
-		GroupType:                       source.GroupType,
-		FallbackGroupIDs:                append([]int64(nil), source.FallbackGroupIDs...),
-		FallbackRateMultiplier:          cloneGroupValuePointer(source.FallbackRateMultiplier),
 		RateMultiplier:                  source.RateMultiplier,
 		ModelPricing:                    pricing,
 		LongContextPricingEnabled:       source.LongContextPricingEnabled,
@@ -227,6 +224,9 @@ func (s *adminServiceImpl) DuplicateGroup(ctx context.Context, id int64, actorSc
 		return nil, errors.New("group duplicate repository is not configured")
 	}
 
+	if !source.IsBusiness() {
+		return nil, ErrGroupNotFound
+	}
 	duplicate := cloneGroupForDuplicate(source, duplicateGroupOperationID(id, actorScope, operationKey))
 	sanitizeGroupReasoningEffortPolicy(duplicate)
 	for copyNumber := 1; ; copyNumber++ {

@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
-	"github.com/Wei-Shaw/sub2api/ent/accountgroup"
 	"github.com/Wei-Shaw/sub2api/ent/group"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
@@ -86,7 +85,7 @@ func lockGroupsForBinding(ctx context.Context, exec sqlExecutor, groupIDs []int6
 		return service.ErrGroupNotFound
 	}
 	if !bindable {
-		return infraerrors.BadRequest("GROUP_NOT_ACCOUNT_BINDABLE", "accounts can only be bound to existing business groups; fallback entries route to business groups")
+		return infraerrors.BadRequest("GROUP_NOT_ACCOUNT_BINDABLE", "accounts can only be bound to existing business groups")
 	}
 	return nil
 }
@@ -123,21 +122,11 @@ func createGroupRecord(ctx context.Context, client *dbent.Client, groupIn *servi
 	if err != nil {
 		return fmt.Errorf("marshal group model pricing: %w", err)
 	}
-	groupType := strings.TrimSpace(groupIn.GroupType)
-	if groupType == "" {
-		groupType = service.GroupTypeBusiness
-	}
-	fallbackIDs := groupIn.FallbackGroupIDs
-	if fallbackIDs == nil {
-		fallbackIDs = []int64{}
-	}
 	builder := client.Group.Create().
 		SetName(groupIn.Name).
 		SetDescription(groupIn.Description).
 		SetPlatform(groupIn.Platform).
-		SetGroupType(groupType).
-		SetFallbackGroupIds(fallbackIDs).
-		SetNillableFallbackRateMultiplier(groupIn.FallbackRateMultiplier).
+		SetGroupType(service.GroupTypeBusiness).
 		SetRateMultiplier(groupIn.RateMultiplier).
 		SetSortOrder(groupIn.SortOrder).
 		SetIsExclusive(groupIn.IsExclusive).
@@ -222,7 +211,6 @@ func createGroupRecord(ctx context.Context, client *dbent.Client, groupIn *servi
 	groupIn.GroupType = created.GroupType
 	groupIn.AccountRateMode = created.AccountRateMode
 	groupIn.AccountRateMarkup = created.AccountRateMarkup
-	groupIn.FallbackGroupIDs = created.FallbackGroupIds
 	groupIn.CreatedAt = created.CreatedAt
 	groupIn.UpdatedAt = created.UpdatedAt
 	return nil
@@ -331,39 +319,6 @@ func (r *groupRepository) GetByIDLite(ctx context.Context, id int64) (*service.G
 
 func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) error {
 	client := r.client
-	var entryTx *dbent.Tx
-	if groupIn.GroupType == service.GroupTypeFallback {
-		var err error
-		entryTx, err = client.Tx(ctx)
-		if err != nil && !errors.Is(err, dbent.ErrTxStarted) {
-			return err
-		}
-		if entryTx != nil {
-			defer func() { _ = entryTx.Rollback() }()
-			client = entryTx.Client()
-		}
-		// Serialize conversion with all account bind paths (FOR SHARE).
-		rows, err := client.QueryContext(ctx, `SELECT id FROM groups WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`, groupIn.ID)
-		if err != nil {
-			return err
-		}
-		exists := rows.Next()
-		rowErr := rows.Err()
-		_ = rows.Close()
-		if rowErr != nil {
-			return rowErr
-		}
-		if !exists {
-			return service.ErrGroupNotFound
-		}
-		count, err := client.AccountGroup.Query().Where(accountgroup.GroupIDEQ(groupIn.ID)).Count(ctx)
-		if err != nil {
-			return err
-		}
-		if count > 0 {
-			return infraerrors.BadRequest("FALLBACK_ENTRY_HAS_ACCOUNTS", "unbind accounts before converting a business group into a fallback entry")
-		}
-	}
 	modelPricing, err := json.Marshal(groupIn.ModelPricing)
 	if err != nil {
 		return fmt.Errorf("marshal group model pricing: %w", err)
@@ -372,8 +327,6 @@ func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) er
 		SetName(groupIn.Name).
 		SetDescription(groupIn.Description).
 		SetPlatform(groupIn.Platform).
-		SetGroupType(groupIn.GroupType).
-		SetFallbackGroupIds(groupIn.FallbackGroupIDs).
 		SetAccountRateMode(groupIn.AccountRateMode).
 		SetAccountRateMarkup(groupIn.AccountRateMarkup).
 		SetRateMultiplier(groupIn.RateMultiplier).
@@ -444,11 +397,6 @@ func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) er
 		builder = builder.SetMonthlyLimitUsd(*groupIn.MonthlyLimitUSD)
 	} else {
 		builder = builder.ClearMonthlyLimitUsd()
-	}
-	if groupIn.FallbackRateMultiplier != nil {
-		builder = builder.SetFallbackRateMultiplier(*groupIn.FallbackRateMultiplier)
-	} else {
-		builder = builder.ClearFallbackRateMultiplier()
 	}
 	if groupIn.ImagePrice1K != nil {
 		builder = builder.SetImagePrice1k(*groupIn.ImagePrice1K)
@@ -543,11 +491,6 @@ func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) er
 	updated, err := builder.Save(ctx)
 	if err != nil {
 		return translatePersistenceError(err, service.ErrGroupNotFound, service.ErrGroupExists)
-	}
-	if entryTx != nil {
-		if err := entryTx.Commit(); err != nil {
-			return err
-		}
 	}
 	groupIn.UpdatedAt = updated.UpdatedAt
 	groupIn.RateMultiplier = updated.RateMultiplier

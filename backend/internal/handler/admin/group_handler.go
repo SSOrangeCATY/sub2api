@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -23,7 +22,6 @@ import (
 
 // GroupHandler handles admin group management
 type GroupHandler struct {
-	monitorRouter        *service.MonitorGroupRouter
 	adminService         service.AdminService
 	dashboardService     *service.DashboardService
 	groupCapacityService *service.GroupCapacityService
@@ -46,19 +44,6 @@ func (h *GroupHandler) GetLiveCapability(c *gin.Context) {
 type optionalLimitField struct {
 	set   bool
 	value *float64
-}
-
-// Null clears the fallback override; omission leaves it unchanged.
-type optionalFallbackRateField struct{ optionalLimitField }
-
-func (f *optionalFallbackRateField) UnmarshalJSON(data []byte) error {
-	if err := f.optionalLimitField.UnmarshalJSON(data); err != nil {
-		return err
-	}
-	if f.value != nil && (math.IsNaN(*f.value) || math.IsInf(*f.value, 0) || *f.value < 0.0001 || *f.value > 999999.9999) {
-		return fmt.Errorf("fallback multiplier must be between 0.0001 and 999999.9999")
-	}
-	return nil
 }
 
 func (f *optionalLimitField) UnmarshalJSON(data []byte) error {
@@ -117,39 +102,6 @@ func NewGroupHandlerWithConfig(adminService service.AdminService, dashboardServi
 		groupCapacityService: groupCapacityService,
 		cfg:                  cfg,
 	}
-}
-
-func ProvideMonitoredGroupHandler(adminService service.AdminService, dashboardService *service.DashboardService, capacity *service.GroupCapacityService, cfg *config.Config, keys *service.APIKeyService) *GroupHandler {
-	h := NewGroupHandlerWithConfig(adminService, dashboardService, capacity, cfg)
-	h.monitorRouter = keys.MonitorGroupRouter()
-	return h
-}
-
-// MonitorFallbackRoutes uses the same resolver as live traffic. model is
-// optional: without it the dashboard shows primary-model/default route state.
-func (h *GroupHandler) MonitorFallbackRoutes(c *gin.Context) {
-	groups, err := h.adminService.GetAllGroups(c.Request.Context())
-	if err != nil {
-		response.ErrorFrom(c, err)
-		return
-	}
-	out := make([]*service.MonitorGroupRoute, 0)
-	if h.monitorRouter == nil {
-		response.Success(c, out)
-		return
-	}
-	for i := range groups {
-		if groups[i].GroupType != service.GroupTypeFallback {
-			continue
-		}
-		route, err := h.monitorRouter.Resolve(c.Request.Context(), &groups[i], strings.TrimSpace(c.Query("model")))
-		if err != nil {
-			response.ErrorFrom(c, err)
-			return
-		}
-		out = append(out, route)
-	}
-	response.Success(c, out)
 }
 
 func (h *GroupHandler) isSimpleMode() bool {
@@ -237,9 +189,9 @@ type CreateGroupRequest struct {
 	Description               string                        `json:"description"`
 	I18n                      service.GroupI18n             `json:"i18n"` // 名称与描述的界面语言译文
 	Platform                  string                        `json:"platform" binding:"omitempty,group_platform"`
-	GroupType                 string                        `json:"group_type" binding:"omitempty,oneof=business fallback"`
-	FallbackRateMultiplier    *float64                      `json:"fallback_rate_multiplier"`
-	FallbackGroupIDs          []int64                       `json:"fallback_group_ids"`
+	GroupType                 string                        `json:"group_type" binding:"omitempty,oneof=business"`
+	FallbackRateMultiplier    *float64                      `json:"fallback_rate_multiplier" binding:"isdefault"`
+	FallbackGroupIDs          []int64                       `json:"fallback_group_ids" binding:"max=0"`
 	RateMultiplier            float64                       `json:"rate_multiplier"`
 	IsExclusive               bool                          `json:"is_exclusive"`
 	SubscriptionType          string                        `json:"subscription_type" binding:"omitempty,oneof=standard subscription"`
@@ -318,9 +270,9 @@ type UpdateGroupRequest struct {
 	Description               *string                        `json:"description"`
 	I18n                      *service.GroupI18n             `json:"i18n"` // 缺省不修改，传入则整体替换
 	Platform                  string                         `json:"platform" binding:"omitempty,group_platform"`
-	GroupType                 *string                        `json:"group_type" binding:"omitempty,oneof=business fallback"`
-	FallbackRateMultiplier    optionalFallbackRateField      `json:"fallback_rate_multiplier"`
-	FallbackGroupIDs          *[]int64                       `json:"fallback_group_ids"`
+	GroupType                 *string                        `json:"group_type" binding:"omitempty,oneof=business"`
+	FallbackRateMultiplier    *float64                       `json:"fallback_rate_multiplier" binding:"isdefault"`
+	FallbackGroupIDs          []int64                        `json:"fallback_group_ids" binding:"max=0"`
 	AccountRateMode           *string                        `json:"account_rate_mode"`
 	AccountRateMarkup         *float64                       `json:"account_rate_markup"`
 	RateMultiplier            *float64                       `json:"rate_multiplier"`
@@ -733,9 +685,6 @@ func (h *GroupHandler) Create(c *gin.Context) {
 		Description:                     req.Description,
 		I18n:                            req.I18n,
 		Platform:                        req.Platform,
-		GroupType:                       req.GroupType,
-		FallbackGroupIDs:                req.FallbackGroupIDs,
-		FallbackRateMultiplier:          req.FallbackRateMultiplier,
 		RateMultiplier:                  req.RateMultiplier,
 		IsExclusive:                     req.IsExclusive,
 		SubscriptionType:                req.SubscriptionType,
@@ -887,9 +836,6 @@ func (h *GroupHandler) Update(c *gin.Context) {
 		Description:                     req.Description,
 		I18n:                            req.I18n,
 		Platform:                        req.Platform,
-		GroupType:                       req.GroupType,
-		FallbackGroupIDs:                req.FallbackGroupIDs,
-		FallbackRateMultiplier:          req.FallbackRateMultiplier.ToServiceInput(),
 		RateMultiplier:                  req.RateMultiplier,
 		IsExclusive:                     req.IsExclusive,
 		Status:                          req.Status,

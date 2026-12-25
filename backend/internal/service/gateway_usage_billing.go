@@ -1029,7 +1029,7 @@ func (s *GatewayService) recordUsageMultipliers(ctx context.Context, apiKey *API
 	}
 	if apiKey.GroupID != nil && apiKey.Group != nil {
 		multiplier = apiKey.Group.RateMultiplier
-		if user != nil && !user.UsesPurchasePricing() && !apiKey.Group.MonitorFallbackRouted {
+		if user != nil && !user.UsesPurchasePricing() {
 			multiplier = s.ResolveUserGroupRateMultiplier(ctx, user.ID, *apiKey.GroupID, multiplier)
 		}
 	}

@@ -10,7 +10,6 @@
       @refresh="refresh()"
     />
 
-    <MonitorFallbackRoutes audience="user" />
     <section v-if="syncedGroups.length" class="card mb-4 space-y-2 p-4">
       <h2 class="font-semibold">{{ t('channelStatus.syncedGroups') }}</h2>
       <p class="text-sm text-gray-500 dark:text-gray-400">{{ t('channelStatus.syncedHint') }}</p>
@@ -54,7 +53,6 @@ import {
   type UserMonitorDetail,
 } from '@/api/channelMonitor'
 import AppLayout from '@/components/layout/AppLayout.vue'
-import MonitorFallbackRoutes from '@/components/admin/group/MonitorFallbackRoutes.vue'
 import MonitorHero, {
   type MonitorWindow,
   type OverallStatus,

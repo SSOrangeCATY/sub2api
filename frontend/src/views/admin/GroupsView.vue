@@ -115,7 +115,6 @@
       </template>
 
       <template #table>
-        <MonitorFallbackRoutes v-if="!authStore.isSimpleMode" @routes="fallbackRoutes = $event" />
         <DataTable
           :columns="columns"
           :data="groups"
@@ -265,11 +264,10 @@
           </template>
 
           <template #cell-rate_multiplier="{ value, row }">
-            <span v-if="row.group_type === 'fallback'" class="text-sm tabular-nums text-gray-700 dark:text-gray-300">{{ fallbackRateLabel(row) }}</span>
-            <span v-else class="text-sm text-gray-700 dark:text-gray-300"
+            <span class="text-sm text-gray-700 dark:text-gray-300"
               >{{ value }}x</span
             >
-            <small v-if="row.account_rate_mode && row.account_rate_mode !== 'manual' && row.group_type !== 'fallback'" class="block text-xs">
+            <small v-if="row.account_rate_mode && row.account_rate_mode !== 'manual'" class="block text-xs">
               {{ t(row.account_rate_base == null ? 'admin.groups.followPaused' : 'admin.groups.following') }}
               +{{ row.account_rate_markup }}{{ row.account_rate_mode === 'percent' ? '%' : '×' }}
             </small>
@@ -519,15 +517,8 @@
           />
           <p class="input-hint">{{ t("admin.groups.platformHint") }}</p>
         </div>
-        <MonitorFallbackFields
-          v-if="!authStore.isSimpleMode"
-          v-model:group-type="createForm.group_type"
-          v-model:group-ids="createForm.fallback_group_ids"
-          :platform="createForm.platform"
-          @update:group-type="resetFallbackEntryOptions(createForm, $event)"
-        />
         <!-- 从分组复制账号 -->
-        <div v-if="!authStore.isSimpleMode && createForm.group_type !== 'fallback' && copyAccountsGroupOptions.length > 0">
+        <div v-if="!authStore.isSimpleMode && copyAccountsGroupOptions.length > 0">
           <div class="mb-1.5 flex items-center gap-1">
             <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t("admin.groups.copyAccounts.title") }}
@@ -608,8 +599,7 @@
           <label class="input-label">{{
             t("admin.groups.form.rateMultiplier")
           }}</label>
-          <FallbackRateField v-if="createForm.group_type === 'fallback'" v-model="createForm.fallback_rate_multiplier" id="create-fallback-rate" />
-          <input v-else
+          <input
             v-model.number="createForm.rate_multiplier"
             type="number"
             step="0.001"
@@ -618,7 +608,7 @@
             class="input"
             data-tour="group-form-multiplier"
           />
-          <p v-if="createForm.group_type !== 'fallback'" class="input-hint">{{ t("admin.groups.rateMultiplierHint") }}</p>
+          <p class="input-hint">{{ t("admin.groups.rateMultiplierHint") }}</p>
         </div>
         <div>
           <label class="input-label">{{ t("admin.groups.form.rpmLimit") }}</label>
@@ -690,7 +680,7 @@
         </div>
 
         <!-- Subscription Configuration -->
-        <div v-if="createForm.group_type !== 'fallback'" class="mt-4 border-t pt-4">
+        <div class="mt-4 border-t pt-4">
           <div>
             <label class="input-label">{{
               t("admin.groups.subscription.type")
@@ -1376,7 +1366,7 @@
         </div>
 
         <!-- Claude Code 客户端限制（仅 anthropic 平台） -->
-        <div v-if="createForm.platform === 'anthropic' && createForm.group_type !== 'fallback'" class="border-t pt-4">
+        <div v-if="createForm.platform === 'anthropic'" class="border-t pt-4">
           <div class="mb-1.5 flex items-center gap-1">
             <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t("admin.groups.claudeCode.title") }}
@@ -1871,7 +1861,6 @@
         <div
           v-if="
             ['anthropic', 'antigravity'].includes(createForm.platform) &&
-            createForm.group_type !== 'fallback' &&
             createForm.subscription_type !== 'subscription'
           "
           class="border-t pt-4"
@@ -2140,16 +2129,8 @@
           <p class="input-hint">{{ t("admin.groups.platformNotEditable") }}</p>
         </div>
         <template v-if="!authStore.isSimpleMode">
-        <MonitorFallbackFields
-          v-model:group-type="editForm.group_type"
-          v-model:group-ids="editForm.fallback_group_ids"
-          :platform="editForm.platform"
-          :current-id="editingGroup?.id"
-          :subscription-type="editingGroup?.subscription_type"
-          @update:group-type="resetFallbackEntryOptions(editForm, $event)"
-        />
         <!-- 从分组复制账号（编辑时） -->
-        <div v-if="editForm.group_type !== 'fallback' && copyAccountsGroupOptionsForEdit.length > 0">
+        <div v-if="copyAccountsGroupOptionsForEdit.length > 0">
           <div class="mb-1.5 flex items-center gap-1">
             <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t("admin.groups.copyAccounts.title") }}
@@ -2231,9 +2212,7 @@
           <label class="input-label">{{
             t("admin.groups.form.rateMultiplier")
           }}</label>
-          <FallbackRateField v-if="editForm.group_type === 'fallback'" v-model="editForm.fallback_rate_multiplier" id="edit-fallback-rate" />
           <AccountRateField
-            v-else
             v-model:mode="editForm.account_rate_mode"
             v-model:markup="editForm.account_rate_markup"
             v-model:rate="editForm.rate_multiplier"
@@ -2999,7 +2978,7 @@
         </div>
 
         <!-- Claude Code 客户端限制（仅 anthropic 平台） -->
-        <div v-if="editForm.platform === 'anthropic' && editForm.group_type !== 'fallback'" class="border-t pt-4">
+        <div v-if="editForm.platform === 'anthropic'" class="border-t pt-4">
           <div class="mb-1.5 flex items-center gap-1">
             <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t("admin.groups.claudeCode.title") }}
@@ -3503,7 +3482,6 @@
         <div
           v-if="
             ['anthropic', 'antigravity'].includes(editForm.platform) &&
-            editForm.group_type !== 'fallback' &&
             editForm.subscription_type !== 'subscription'
           "
           class="border-t pt-4"
@@ -4273,9 +4251,6 @@ import PlatformIcon from "@/components/common/PlatformIcon.vue";
 import { platformLabel } from "@/utils/platformColors";
 import Icon from "@/components/icons/Icon.vue";
 import GroupI18nField from "@/components/admin/group/GroupI18nField.vue";
-import MonitorFallbackFields from "@/components/admin/group/MonitorFallbackFields.vue";
-import MonitorFallbackRoutes from "@/components/admin/group/MonitorFallbackRoutes.vue";
-import FallbackRateField from "@/components/admin/group/FallbackRateField.vue";
 import GroupRPMOverridesModal from "@/components/admin/group/GroupRPMOverridesModal.vue";
 import GroupCapacityBadge from "@/components/common/GroupCapacityBadge.vue";
 import ReasoningEffortPolicyFields from "@/components/admin/group/ReasoningEffortPolicyFields.vue";
@@ -4919,16 +4894,7 @@ const submitEditAllowlistCustomEntry = () => {
   }
 };
 
-function fallbackRateLabel(group: AdminGroup): string {
-  const rate = group.fallback_rate_multiplier ?? fallbackRoutes.value.find(route => route.entry_group_id === group.id)?.effective_rate_multiplier;
-  const source = t(group.fallback_rate_multiplier != null ? "admin.groups.monitorFallback.entryRate" : "admin.groups.monitorFallback.followTarget");
-  return rate != null ? `${rate}x / ${source}` : source;
-}
-const fallbackRoutes = ref<Array<{ entry_group_id: number; effective_rate_multiplier?: number | null }>>([]);
 const createForm = reactive({
-  fallback_rate_multiplier: null as number | null,
-  group_type: "business" as "business" | "fallback",
-  fallback_group_ids: [] as number[],
   name: "",
   description: "",
   i18n: {} as GroupI18n,
@@ -5300,9 +5266,6 @@ const convertApiFormatToRoutingRules = async (
 const editForm = reactive({
   account_rate_mode: 'manual' as 'manual' | 'fixed' | 'percent',
   account_rate_markup: 0,
-  fallback_rate_multiplier: null as number | null,
-  group_type: "business" as "business" | "fallback",
-  fallback_group_ids: [] as number[],
   name: "",
   description: "",
   i18n: {} as GroupI18n,
@@ -5793,10 +5756,7 @@ const closeCreateModal = () => {
   createForm.description = "";
   createForm.i18n = {};
   createForm.platform = "anthropic";
-  createForm.group_type = "business";
-  createForm.fallback_group_ids = [];
   createForm.rate_multiplier = 1.0;
-  createForm.fallback_rate_multiplier = null;
   createForm.is_exclusive = false;
   createForm.subscription_type = "standard";
   createForm.daily_limit_usd = null;
@@ -5909,9 +5869,6 @@ const validateGroupReasoningMultipliers = (pricing: PricingFormEntry[]): boolean
 };
 
 const handleCreateGroup = async () => {
-  if (createForm.group_type === "fallback" && createForm.fallback_group_ids.length === 0) {
-    appStore.showError(t("admin.groups.monitorFallback.required")); return;
-  }
   if (!createForm.name.trim()) {
     appStore.showError(t("admin.groups.nameRequired"));
     return;
@@ -5947,7 +5904,6 @@ const handleCreateGroup = async () => {
     // 构建请求数据，包含模型路由配置
     const requestData = {
       ...createGroupForm,
-      fallback_rate_multiplier: createForm.group_type === "fallback" ? createForm.fallback_rate_multiplier : null,
       force_openai_fast: normalizeGroupOpenAIFast(
         createForm.platform,
         createForm.force_openai_fast,
@@ -6085,18 +6041,7 @@ const handleCreateGroup = async () => {
   }
 };
 
-function resetFallbackEntryOptions(form: { subscription_type: string; claude_code_only: boolean; fallback_group_id: number | null; fallback_group_id_on_invalid_request: number | null; copy_accounts_from_group_ids: number[] }, kind: string) {
-  if (kind !== 'fallback') return;
-  form.subscription_type = 'standard';
-  form.claude_code_only = false;
-  form.fallback_group_id = null;
-  form.fallback_group_id_on_invalid_request = null;
-  form.copy_accounts_from_group_ids = [];
-}
-
 const handleEdit = async (group: AdminGroup) => {
-  editForm.group_type = group.group_type ?? "business";
-  editForm.fallback_group_ids = [...(group.fallback_group_ids ?? [])];
   editingGroup.value = group;
   editForm.name = group.name;
   editForm.description = group.description || "";
@@ -6110,7 +6055,6 @@ const handleEdit = async (group: AdminGroup) => {
   editForm.rate_multiplier = group.rate_multiplier;
   editForm.account_rate_mode = group.account_rate_mode ?? 'manual';
   editForm.account_rate_markup = group.account_rate_markup ?? 0;
-  editForm.fallback_rate_multiplier = group.fallback_rate_multiplier ?? null;
   editForm.is_exclusive = group.is_exclusive;
   editForm.status = group.status;
   editForm.subscription_type = group.subscription_type || "standard";
@@ -6275,9 +6219,6 @@ const closeEditModal = () => {
 };
 
 const handleUpdateGroup = async () => {
-  if (editForm.group_type === "fallback" && editForm.fallback_group_ids.length === 0) {
-    appStore.showError(t("admin.groups.monitorFallback.required")); return;
-  }
   if (!editingGroup.value) return;
   if (!editForm.name.trim()) {
     appStore.showError(t("admin.groups.nameRequired"));
@@ -6318,7 +6259,6 @@ const handleUpdateGroup = async () => {
     // 转换 fallback_group_id: null -> 0 (后端使用 0 表示清除)
     const payload = {
       ...editForm,
-      fallback_rate_multiplier: editForm.group_type === "fallback" ? editForm.fallback_rate_multiplier : null,
       force_openai_fast: normalizeGroupOpenAIFast(
         editForm.platform,
         editForm.force_openai_fast,
