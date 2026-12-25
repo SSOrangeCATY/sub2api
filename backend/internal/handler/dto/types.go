@@ -92,15 +92,14 @@ type APIKey struct {
 }
 
 type Group struct {
-	ID                     int64    `json:"id"`
-	Name                   string   `json:"name"`
-	Description            string   `json:"description"`
-	Platform               string   `json:"platform"`
-	GroupType              string   `json:"group_type"`
-	FallbackRateMultiplier *float64 `json:"fallback_rate_multiplier,omitempty"`
-	RateMultiplier         float64  `json:"rate_multiplier"`
-	IsExclusive            bool     `json:"is_exclusive"`
-	Status                 string   `json:"status"`
+	ID             int64   `json:"id"`
+	Name           string  `json:"name"`
+	Description    string  `json:"description"`
+	Platform       string  `json:"platform"`
+	GroupType      string  `json:"group_type"`
+	RateMultiplier float64 `json:"rate_multiplier"`
+	IsExclusive    bool    `json:"is_exclusive"`
+	Status         string  `json:"status"`
 
 	// I18n 名称与描述的各语言译文。只有管理端输出；用户侧接口经 Localized 把
 	// name/description 换成请求语言的版本后清空本字段。
@@ -178,8 +177,6 @@ type AdminGroup struct {
 	AccountRateMarkup float64  `json:"account_rate_markup"`
 	AccountRateBase   *float64 `json:"account_rate_base"`
 	Group
-	// Ordered fallback candidates are internal routing configuration.
-	FallbackGroupIDs []int64 `json:"fallback_group_ids"`
 	// ForceOpenAIFast 是管理端请求策略，用户侧分组 DTO 无需暴露。
 	ForceOpenAIFast      bool `json:"force_openai_fast"`
 	ForceOpenAIUltrafast bool `json:"force_openai_ultrafast"`

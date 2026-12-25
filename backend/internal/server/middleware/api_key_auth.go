@@ -186,13 +186,6 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		if abortIfAPIKeyGroupNotAllowed(c, apiKey) {
 			return
 		}
-		apiKey, err = resolveAuthenticatedMonitorFallback(c, apiKeyService, apiKey)
-		if err != nil {
-			if !c.IsAborted() {
-				AbortWithError(c, infraerrors.Code(err), "FALLBACK_UNAVAILABLE", infraerrors.Message(err))
-			}
-			return
-		}
 		ctx := context.WithValue(c.Request.Context(), ctxkey.UserID, apiKey.User.ID)
 		ctx = context.WithValue(ctx, ctxkey.BillingIdentity, apiKey.User.BillingIdentity)
 		// 请求头覆写变量（{{user_id}} 等）的取值来源：只在此处由已认证的 Key 建立。
@@ -487,7 +480,7 @@ func validateAPIKeyGroupAvailable(apiKey *service.APIKey) (string, string, bool)
 	if group == nil || strings.EqualFold(group.Status, "deleted") {
 		return "GROUP_DELETED", "API Key 所属分组已删除", false
 	}
-	if !group.IsActive() {
+	if !group.IsBusiness() || !group.IsActive() {
 		return "GROUP_DISABLED", "API Key 所属分组已停用", false
 	}
 	return "", "", true

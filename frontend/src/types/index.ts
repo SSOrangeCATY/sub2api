@@ -588,9 +588,7 @@ export type GroupI18n = Record<string, GroupLocaleText>
 
 // 用户侧接口返回的 name / description 已由后端按请求语言（Accept-Language）选好
 export interface Group {
-  fallback_rate_multiplier?: number | null
-  group_type?: "business" | "fallback"
-  fallback_group_ids?: number[]
+  group_type?: "business"
   id: number
   name: string
   description: string | null
@@ -829,9 +827,6 @@ export interface UpdateApiKeyRequest {
 }
 
 export interface CreateGroupRequest {
-  fallback_rate_multiplier?: number | null
-  group_type?: "business" | "fallback"
-  fallback_group_ids?: number[]
   name: string
   description?: string | null
   i18n?: GroupI18n
@@ -903,9 +898,6 @@ export interface CreateGroupRequest {
 export interface UpdateGroupRequest {
   account_rate_mode?: 'manual' | 'fixed' | 'percent'
   account_rate_markup?: number
-  fallback_rate_multiplier?: number | null
-  group_type?: "business" | "fallback"
-  fallback_group_ids?: number[]
   name?: string
   description?: string | null
   i18n?: GroupI18n
